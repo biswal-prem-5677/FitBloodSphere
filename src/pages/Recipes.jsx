@@ -407,9 +407,14 @@ export default function Recipes() {
                   : cloudRecipes.length + ' recipe(s) are stored in your account. Your ' + localRecipes.length + ' browser recovery copy/copies remain untouched.'}
             </p>
             {importPlan.conflicts.length > 0 && (
-              <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-                {importPlan.conflicts.length} browser recipe(s) differ from a cloud recipe with the same ID. They were not overwritten; review these copies before resolving them.
-              </p>
+              <div className="mt-2 space-y-1 text-xs text-amber-700 dark:text-amber-300">
+                <p>{importPlan.conflicts.length} browser recipe(s) differ from a cloud recipe with the same ID. Neither copy was overwritten.</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {importPlan.conflicts.slice(0, 5).map((conflict) => (
+                    <li key={conflict.local.id}>{conflict.local.name} — review the browser recovery copy before resolving.</li>
+                  ))}
+                </ul>
+              </div>
             )}
             {importReport && (
               <p role="status" className="mt-2 text-xs text-muted-foreground">

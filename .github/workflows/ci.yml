@@ -27,7 +27,3 @@ jobs:
         run: npm test
       - name: Build application
         run: npm run build
-        env:
-          VITE_APPER_PROJECT_ID: ci-placeholder
-          VITE_APPER_PUBLIC_KEY: ci-placeholder
-          VITE_APPER_SDK_CDN_URL: https://example.invalid/apper-sdk.js
