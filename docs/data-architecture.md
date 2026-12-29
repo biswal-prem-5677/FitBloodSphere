@@ -8,11 +8,13 @@ Cross-device persistence is a baseline capability in established products: MyFit
 
 ## Current source-of-truth audit
 
-- `src/services/sdk.js` constructs `window.ApperSDK.MemoryAdapter` and seeds it from checked-in JSON. The former Apper adapter is commented out.
-- Auth, session handling and data access still call the SDK session/table APIs.
-- Personal recipes use `fitbloodsphere.saved-recipes.v1` in browser local storage.
-- The checked-in demo records contain a synthetic `Owner`; that identifier is not a real Supabase Auth identity and must not be copied into `user_id`.
-- Therefore the checked-in app does not currently provide durable, account-linked cloud storage.
+- `src/services/supabaseClient.js` creates the Supabase browser client using the publishable key and PKCE session handling.
+- `src/services/sdk.js` exposes the existing session/table interface backed by Supabase Auth and `src/services/supabaseData.js`.
+- Workout sessions, exercises and sets are read/written through normalized tables; workout saves use the `save_workout_session` RPC.
+- Nutrition diary entries and ingredient snapshots use normalized tables; meal saves use `save_nutrition_entry`.
+- Progress check-ins use `progress_entries`.
+- Personal recipes still use `fitbloodsphere.saved-recipes.v1` in browser local storage and have not been synced.
+- Checked-in mock JSON still contains a synthetic `Owner`; it is not a real Supabase Auth identity and must never be copied into `user_id`.
 
 ## Target platform
 
@@ -48,7 +50,7 @@ The normalized workout tables replace the single JSON/text workout-log field in 
 
 ## Runtime integration boundary
 
-The migration in `supabase/migrations/` is deployed and pure mapping functions in `src/lib/cloudDataMigration.js` are unit-tested. They are deliberately not wired into the current SDK/auth flow yet. The app still needs a Supabase JS client integration, Auth redirect configuration, an integration test account, deployment environment variables, and a reviewed cutover of `sdk.session` plus the `sdk.table(...)` callers. Do not switch the app to cloud mode until those are complete.
+The core schema and `fitbloodsphere_atomic_writes` migrations in `supabase/migrations/` are deployed. The client and compatibility data layer are committed in `src/services/`. Pure data-conversion functions in `src/lib/cloudDataMigration.js` are unit-tested but are not yet connected to an import UI/job. Before treating cloud mode as production-ready, configure the Auth Site URL and redirect allowlist for the actual app origins, set the deployment environment variables, test signup/login/password recovery with real test users, and verify user-to-user data isolation against the deployed project. Then safely migrate any existing users' data and import browser recipes.
 
 ## Operations and cost constraints
 

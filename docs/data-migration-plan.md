@@ -1,6 +1,6 @@
 # FitBloodSphere account-data migration plan
 
-**Status (29 December 2026):** the dedicated Supabase project is provisioned and the core schema is applied. Pure conversion functions are implemented and unit-tested. No existing user data has been moved, and the frontend is not connected to the cloud database yet.
+**Status (29 December 2026):** dedicated Supabase project and both schema/write migrations are deployed. The frontend Auth and core data compatibility layer are committed, and CI passes. Real Auth, deployed-browser CRUD and two-user isolation are not yet verified. No existing user data has been moved; personal recipe sync is still pending.
 
 ## 1. Provisioning gate — complete
 
@@ -14,7 +14,7 @@
 
 ## 2. Apply and verify schema — applied
 
-Migration `fitbloodsphere_core` was applied successfully on 29 December 2026. The project reports all ten tables with RLS enabled. Read-only privilege checks confirmed that `anon` has no SELECT or INSERT table privileges and that `authenticated` has SELECT grants. Supabase's security checks completed with no security findings; the only current notices are unused indexes on empty tables. The remaining checks are:
+Migrations `fitbloodsphere_core` and `fitbloodsphere_atomic_writes` were applied successfully on 29 December 2026. The project reports all ten tables with RLS enabled. Read-only privilege checks confirmed that `anon` has no SELECT or INSERT table privileges and that `authenticated` has SELECT grants. Supabase's security checks completed with no security findings; the only current notices are unused indexes on empty tables. The remaining checks are:
 - all ten tables exist;
 - RLS is enabled on all ten;
 - authenticated CRUD policies exist for each user-owned table;
@@ -46,19 +46,33 @@ Review every conversion error and record count before any writes. The mapping fu
 - Reconcile source and destination counts, dates, nutrition totals, set counts, RPE values and ingredient provenance.
 - Retain source exports until the owner accepts the reconciliation report.
 
-## 5. Auth and application cutover
+## 5. Auth and core application cutover — code committed
 
-Only after two-user RLS tests and the data import pass:
-- replace the MemoryAdapter authentication with Supabase Auth;
-- replace remaining SDK table calls with a typed data repository;
-- make cloud records the single source of truth;
-- migrate local recipes after sign-in and show a duplicate/merge choice when a matching cloud recipe already exists;
-- remove demo user assumptions from runtime;
-- test signup, login, logout, password reset, email verification, session expiry and account deletion.
+The checked-in frontend now:
+- initializes Supabase Auth with PKCE and persistent sessions;
+- uses Supabase Auth for signup, login, logout, email OTP verification, password recovery and password updates;
+- uses the normalized workout, nutrition and progress tables through `src/services/supabaseData.js`;
+- calls transactional `save_workout_session` and `save_nutrition_entry` RPC functions for parent/child writes;
+- maps normalized records to the existing screen view models to preserve the current UI.
 
-Do not silently dual-write to the old SDK and Supabase. A controlled cutover is easier to reconcile and roll back.
+Still required before production:
+- configure the Auth Site URL and allowlist the exact development/production redirect URLs;
+- set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in each deployment environment;
+- run signup, sign-in, sign-out, confirmation, password-reset and change-password tests with a dedicated test account;
+- run two-user negative RLS tests, including forged parent ids and mismatched `user_id`;
+- deploy the frontend and verify all CRUD flows in the real browser.
 
-## 6. Launch gates
+No old/demo data is dual-written or imported yet. Keep source exports intact until migration reconciliation passes.
+
+## 6. Remaining data migration
+
+- Export existing records only from a real user's current trusted data source after sign-in and explicit migration consent.
+- Run `prepareCloudMigration` for workouts, nutrition entries, progress check-ins and personal recipes; inspect all rejected rows before import.
+- Implement a transaction-safe import for workouts, meals and their children, preserving the source `legacy_id` and nutrient provenance.
+- Implement a personal recipe import/merge UI that retains local storage until cloud counts and contents are reconciled. Never silently overwrite duplicate names.
+- Keep checked-in synthetic demo records out of real user accounts.
+
+## 7. Launch gates
 
 Before inviting the first users:
 - two-user RLS isolation tests pass against the actual project;
