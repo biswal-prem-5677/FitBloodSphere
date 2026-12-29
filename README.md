@@ -1,29 +1,31 @@
 # FitBloodSphere
 
-FitBloodSphere is a fitness tracking web app prototype for planning workouts, recording exercise-level training data, logging nutrition, and reviewing progress.
+FitBloodSphere is a fitness tracking web app prototype for planning workouts, recording set-level training data, logging nutrition, and reviewing personal progress.
 
-> **Project status:** early-stage prototype. The current Apper-hosted version uses mock data. A production database, durable user data, and full end-to-end security verification are not yet connected.
+> **Project status:** early-stage prototype. The Apper-hosted version still uses mock data. A production database, durable user data, and full end-to-end security verification are not connected yet.
 
 ## Current features
 
 - Dashboard overview for recorded sessions, training time, nutrition entries, and recent measurements.
 - Workout create, edit, delete, and history views.
-- Workout starter templates for full-body, upper-body, and lower-body sessions.
-- Exercise-level session log using `exercise | sets | reps | load in kg` rows.
-- Workout detail summaries for total logged sets and estimated load volume.
+- Full-body, upper-body, and lower-body workout starter templates.
+- Exercise-by-exercise workout editor with **individual set rows** for reps, load (kg), and optional RPE (1–10).
+- Backward-compatible reader for older pipe-separated workout logs, with new saves written as structured JSON in the existing workout log field.
+- Workout summaries for exercise count, sets, reps, estimated load volume, and top load.
+- Historical top-load comparison for exercise records (prototype analytics, based on currently available workout history).
 - Adjustable rest timer on workout detail pages.
 - Exercise reference library with 25 movements, muscle group, equipment, level, and technique cues.
-- Manual nutrition journal for calories and macronutrients.
+- Manual nutrition journal with editable macro values and quick-add presets for common Indian meals.
 - Progress check-ins for body weight and body-fat entries, with a basic recorded-weight trend.
 
-## Not implemented yet
+## Known limitations and roadmap
 
-The following are known roadmap items, not features to assume are present:
+The following are not implemented or production-verified:
 
-- Live database, durable persistence, and verified per-user row-level access.
-- Individual set-by-set editing and history, PR detection, progressive-overload recommendations, and workout analytics.
-- Rest timer during live workout entry, background notifications, and saved workout plans.
-- Verified food database, portion-aware nutrition lookup, Indian regional food coverage, barcode/photo/voice meal logging, and micronutrient tracking.
+- Live database, durable persistence, and backend-enforced per-user row-level access.
+- Normalized workout, exercise, and set tables; the current per-set data is stored as structured JSON in the existing workout log field.
+- Background rest notifications, live session mode, saved reusable plans, and advanced progressive-overload recommendations.
+- Verified food database, precise portion-aware nutrient lookup, complete Indian regional food coverage, barcode/photo/voice meal logging, and micronutrient tracking. Meal quick-add values are illustrative estimates and must be edited to match actual portions and recipes.
 - AI coaching, adaptive programming, multilingual coaching, and wearable integrations.
 - Production security review, accessibility review, automated tests, and production deployment checks.
 
@@ -35,7 +37,7 @@ The following are known roadmap items, not features to assume are present:
 - Tailwind CSS
 - Apper SDK integration for the hosted app runtime and data layer
 
-The hosted project currently relies on Apper's platform SDK configuration. This repository is the source snapshot; it is not a standalone production deployment.
+The hosted project relies on Apper platform configuration. This repository is a source snapshot; it is not a standalone production deployment.
 
 ## Local setup
 
@@ -67,14 +69,14 @@ Without valid Apper project configuration and an appropriate auth/data environme
 - The checked-in JSON records are synthetic prototype data for development and preview use only.
 - Mock policies are not a substitute for backend-enforced row-level security.
 - Do not connect real user data or use the prototype for health, medical, or clinical decisions.
-- Nutrition values are manually entered and should not be treated as verified nutrient estimates or dietary advice.
-- Workout volume is a simple estimate calculated as sets × reps × load; bodyweight and cardio entries logged at 0 kg are not comparable to loaded strength volume.
+- Nutrition values are manually entered; quick-add preset values are illustrative estimates, not verified food-database values or dietary advice.
+- Workout volume is estimated as reps × load for each set. Bodyweight and cardio entries logged at 0 kg are not comparable to loaded strength volume.
 
 ## Project roadmap
 
 1. Connect a real database and establish verified authentication, ownership, and row-level security.
-2. Replace the text-based exercise log with structured exercise and set records.
-3. Add workout progression analytics, personal records, and reusable routines.
+2. Normalize workout sessions, exercises, and sets into separate records once the backend schema is approved.
+3. Improve progression analytics, personal records, and reusable routines.
 4. Build a sourced, portion-aware nutrition catalogue with regional foods.
 5. Add a carefully evaluated coaching layer and optional integrations.
 6. Complete functional, security, accessibility, and deployment testing before launch.
