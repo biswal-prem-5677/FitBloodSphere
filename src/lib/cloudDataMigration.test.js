@@ -68,6 +68,12 @@ test('maps nutrition totals and preserves ingredient nutrient provenance', () =>
   assert.equal(result.ingredients[0].food_name, 'Banana');
   assert.equal(result.ingredients[0].nutrients_per_100g.calories, 89);
   assert.equal(result.ingredients[0].source_record, 'NDB 09040');
+  assert.throws(() => mapLegacyNutritionToCloud({
+    Name: 'Invalid zero-gram food',
+    logDate_c: '2026-12-29',
+    mealType_c: 'Breakfast',
+    ingredients_c: JSON.stringify([{ name: 'Rice', grams: 0, per100: { calories: 1 } }]),
+  }), /greater than zero/);
 });
 
 test('maps progress entries without inventing missing measurements', () => {

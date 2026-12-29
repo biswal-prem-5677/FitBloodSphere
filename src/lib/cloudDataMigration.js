@@ -30,6 +30,12 @@ function nonNegative(value, label, fallback = 0) {
   return number;
 }
 
+function positiveNumber(value, label) {
+  const number = nonNegative(value, label);
+  if (number <= 0) throw new Error(`${label} must be greater than zero.`);
+  return number;
+}
+
 function optionalPositive(value, label) {
   if (value === '' || value === null || value === undefined) return null;
   const number = Number(value);
@@ -152,7 +158,7 @@ export function mapLegacyNutritionToCloud(record) {
       position: index + 1,
       food_id: item.foodId || 'custom',
       food_name: item.name,
-      grams: nonNegative(item.grams, `Grams for ${item.name}`),
+      grams: positiveNumber(item.grams, `Grams for ${item.name}`),
       nutrients_per_100g: Object.fromEntries(NUTRIENTS.map((key) => [
         key,
         nonNegative(item.per100?.[key], `${key} per 100 g for ${item.name}`),

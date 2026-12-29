@@ -205,6 +205,7 @@ begin
   ]
   loop
     execute format('alter table public.%I enable row level security', table_name);
+    execute format('revoke all on public.%I from anon, public', table_name);
     execute format('grant select, insert, update, delete on public.%I to authenticated', table_name);
     execute format('create policy %I on public.%I for select to authenticated using (user_id = (select auth.uid()))',
       table_name || '_select_own', table_name);
@@ -219,6 +220,7 @@ end;
 $$;
 
 alter table public.profiles enable row level security;
+revoke all on public.profiles from anon, public;
 grant select, insert, update on public.profiles to authenticated;
 create policy profiles_select_own on public.profiles
   for select to authenticated using (id = (select auth.uid()));
