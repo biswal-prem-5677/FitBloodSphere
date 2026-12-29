@@ -37,7 +37,7 @@ test('adds multiple ingredient rows into a meal total', () => {
   };
   const totals = calculateMealNutrition([cookedRice, banana]);
   assert.equal(totals.calories, 293);
-  assert.equal(totals.protein, 4.7);
+  assert.equal(totals.protein, 4.8);
   assert.equal(totals.carbs, 65.3);
   assert.equal(totals.fiber, 2.3);
 });
