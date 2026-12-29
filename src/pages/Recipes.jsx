@@ -123,7 +123,7 @@ export default function Recipes() {
               </div>
               <h2 className="mt-3 font-heading text-base font-semibold">{recipe.name}</h2>
               <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{recipe.description}</p>
-              <p className="mt-3 text-xs text-muted-foreground">{recipe.prepMinutes} min · {recipe.method}</p>
+              <p className="mt-3 text-xs text-muted-foreground">{recipe.prepTimeLabel} · {recipe.method}</p>
             </button>
           ))}
           {!recipes.length && <p className="col-span-full rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">No recipe matches this search. Try another food or category.</p>}
