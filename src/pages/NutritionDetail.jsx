@@ -53,8 +53,10 @@ export default function NutritionDetail() {
       totals = calculateMealNutrition(draftIngredients);
       ingredientsValue = serializeMealIngredients(draftIngredients);
     } else {
-      const keys = ['calories_c', 'protein_c', 'carbs_c', 'fats_c', 'fiber_c'];
-      if (keys.some((key) => form[key] === '' || !Number.isFinite(Number(form[key])) || Number(form[key]) < 0)) {
+      const keys = ['calories_c', 'protein_c', 'carbs_c', 'fats_c'];
+      const invalidRequired = keys.some((key) => form[key] === '' || !Number.isFinite(Number(form[key])) || Number(form[key]) < 0);
+      const invalidFiber = form.fiber_c !== '' && form.fiber_c != null && (!Number.isFinite(Number(form.fiber_c)) || Number(form.fiber_c) < 0);
+      if (invalidRequired || invalidFiber) {
         return toast.error('Enter valid non-negative nutrition values.');
       }
       totals = {
@@ -62,7 +64,7 @@ export default function NutritionDetail() {
         protein: Number(form.protein_c),
         carbs: Number(form.carbs_c),
         fat: Number(form.fats_c),
-        fiber: Number(form.fiber_c),
+        fiber: form.fiber_c === '' || form.fiber_c == null ? null : Number(form.fiber_c),
       };
     }
     setSaving(true);
