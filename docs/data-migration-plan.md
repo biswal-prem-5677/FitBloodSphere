@@ -1,6 +1,6 @@
 # FitBloodSphere account-data migration plan
 
-**Status:** conversion layer is implemented and unit-tested; no remote schema has been applied and no existing user data has been moved.
+**Status (29 December 2026):** the dedicated Supabase project is provisioned and the core schema is applied. Pure conversion functions are implemented and unit-tested. No existing user data has been moved, and the frontend is not connected to the cloud database yet.
 
 ## 1. Provisioning gate — complete
 
