@@ -1,6 +1,6 @@
 # FitBloodSphere data architecture
 
-**Status (29 December 2026):** dedicated FitBloodSphere Supabase project `ikopvnlbelkflwmrbddj` is provisioned in `ap-south-1`; migration `fitbloodsphere_core` is applied. All ten tables have RLS enabled. Anonymous SELECT/INSERT table privileges are absent, and the Supabase security check reported no security findings. Frontend auth/data integration and all user-data migration remain incomplete. This document records deployed schema state, not a claim that live app sync is active.
+**Status (29 December 2026):** dedicated FitBloodSphere Supabase project `ikopvnlbelkflwmrbddj` is provisioned in `ap-south-1`; the core schema, workout/nutrition RPCs and saved-recipe RPC are applied. All ten tables have RLS enabled. Frontend Auth and data compatibility code now covers workouts, nutrition, progress and personal recipes. Personal-recipe import is explicit, stable-ID-based, and retains browser storage. Deployed-browser Auth, two-user isolation and real-account CRUD tests remain outstanding. This is a connected prototype, not a verified production release.
 
 ## Product decision
 
@@ -13,7 +13,8 @@ Cross-device persistence is a baseline capability in established products: MyFit
 - Workout sessions, exercises and sets are read/written through normalized tables; workout saves use the `save_workout_session` RPC.
 - Nutrition diary entries and ingredient snapshots use normalized tables; meal saves use `save_nutrition_entry`.
 - Progress check-ins use `progress_entries`.
-- Personal recipes still use `fitbloodsphere.saved-recipes.v1` in browser local storage and have not been synced.
+- Personal recipes load from `saved_recipes` with ordered ingredient and instruction rows. The browser's `fitbloodsphere.saved-recipes.v1` remains as a recovery copy; an explicit import action inserts missing stable IDs and verifies the cloud result without clearing local storage.
+- A recipe whose local copy has the same stable ID as a cloud record but different contents is flagged as a conflict. The import RPC returns the existing cloud record unchanged rather than overwriting it.
 - Checked-in mock JSON still contains a synthetic `Owner`; it is not a real Supabase Auth identity and must never be copied into `user_id`.
 
 ## Target platform
@@ -50,7 +51,7 @@ The normalized workout tables replace the single JSON/text workout-log field in 
 
 ## Runtime integration boundary
 
-The core schema and `fitbloodsphere_atomic_writes` migrations in `supabase/migrations/` are deployed. The client and compatibility data layer are committed in `src/services/`. Pure data-conversion functions in `src/lib/cloudDataMigration.js` are unit-tested but are not yet connected to an import UI/job. Before treating cloud mode as production-ready, configure the Auth Site URL and redirect allowlist for the actual app origins, set the deployment environment variables, test signup/login/password recovery with real test users, and verify user-to-user data isolation against the deployed project. Then safely migrate any existing users' data and import browser recipes.
+The core schema, `fitbloodsphere_atomic_writes` and `saved_recipe_sync` migrations in `supabase/migrations/` are deployed. `src/services/supabaseData.js` loads and saves saved recipes, ingredients and steps through the authenticated Supabase client. `src/pages/Recipes.jsx` loads account recipes across sessions and offers an explicit import for browser-only recipes. Import uses the local recipe ID as `legacy_id`; the database RPC is idempotent and does not overwrite an existing cloud recipe on an import retry. After upload, the page reloads the cloud records and compares content before reporting verification. Local browser storage is not cleared. Same-ID/different-content copies remain visible as conflicts for manual review. Before production, configure the Auth Site URL and redirect allowlist, set deployment environment variables, test Auth and CRUD with real test accounts, and verify user-to-user data isolation. Legacy workout, nutrition and progress record migration is still a separate task.
 
 ## Operations and cost constraints
 

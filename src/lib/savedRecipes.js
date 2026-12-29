@@ -30,6 +30,8 @@ export function validatePersonalRecipe(recipe) {
 function normalizePersonalRecipe(recipe) {
   return {
     id: String(recipe.id),
+    ...(recipe.cloudId ? { cloudId: String(recipe.cloudId) } : {}),
+    ...(recipe.legacyId ? { legacyId: String(recipe.legacyId) } : {}),
     name: String(recipe.name).trim(),
     isPersonal: true,
     region: String(recipe.region ?? 'My recipes').trim() || 'My recipes',

@@ -2,7 +2,7 @@
 
 FitBloodSphere is a fitness tracking web app prototype for planning workouts, recording set-level training data, logging nutrition, and reviewing personal progress.
 
-> **Project status:** early-stage connected prototype. The frontend now uses Supabase Auth and the dedicated FitBloodSphere database for workouts, nutrition entries and progress check-ins. Personal recipes still remain in the current browser's local storage; recipe sync and existing-user data migration are not implemented. The separate messaging/memory project `heartsync` was not modified.
+> **Project status:** early-stage connected prototype. The frontend now uses Supabase Auth and the dedicated FitBloodSphere database for workouts, nutrition entries, progress check-ins and personal recipes. Existing browser recipes can be imported explicitly; original browser copies are retained. Real-account end-to-end tests, two-user isolation tests and migration of legacy workout/nutrition/progress data remain outstanding. The separate messaging/memory project `heartsync` was not modified.
 
 ## Current features
 
@@ -20,7 +20,8 @@ FitBloodSphere is a fitness tracking web app prototype for planning workouts, re
 - Starter food catalogue with generic USDA FoodData Central reference values and per-item provenance.
 - Recipes & Meal Prep page with seven editable regional-inspired recipe templates, ingredient substitutions/additions, serving scaling, preparation steps, and one-serving logging into the nutrition journal.
 - Recipe calculations preserve the underlying ingredient source records and clearly separate one-serving estimates from scaled batch totals.
-- Personal recipe workflow supports creating recipes from scratch, saving copies of starter recipes, editing, deleting and reusing saved recipes.
+- Personal recipe workflow supports creating recipes from scratch, saving copies of starter recipes, editing, deleting and reusing account-synced recipes across devices.
+- Recipe sync loads personal recipes from the authenticated Supabase account. A deliberate import action transfers missing browser recipes using stable legacy IDs, verifies the imported content, and keeps the original browser copy. Different local/cloud versions are reported as conflicts instead of being silently overwritten.
 - Cooked-yield calculator accepts the measured final batch weight and a plated portion weight, then estimates nutrition per 100 g cooked and for the measured portion.
 - Progress check-ins for body weight and body-fat entries, with a basic recorded-weight trend.
 
@@ -29,10 +30,10 @@ FitBloodSphere is a fitness tracking web app prototype for planning workouts, re
 The following are not implemented or production-verified:
 
 - Two-account integration tests, production Auth email/redirect configuration, deployment environment variables, and a complete security review. The browser app has not yet been deployed or tested with real user accounts.
-- Personal recipe cloud sync, recipe import/merge from browser storage, and migration of existing users' records. Workout sessions, exercises, sets, nutrition entries, ingredient snapshots and progress check-ins use normalized cloud tables.
+- Migration of existing workout sessions, nutrition entries and progress check-ins from any prior data source. Personal recipes now have account-backed cloud storage and a verified, explicit browser-import workflow, but imports still require the user to initiate the operation.
 - Background rest notifications, live session mode, saved reusable plans, and advanced progressive-overload recommendations.
 - Comprehensive India-specific food coverage, validated recipe-specific nutrient-retention factors, a large verified branded food catalogue, barcode/photo/voice meal logging, and micronutrient tracking. Current regional-inspired recipes are editable templates built from a small generic USDA reference catalogue; they are not canonical recipes or a complete Indian food database.
-- Personal recipes are still stored in the current browser's local storage only. They do not sync across devices or accounts yet. A future import must reconcile duplicates and preserve original local data until verified.
+- Browser recipe data is retained as a local recovery copy after import. Recipes with the same stable ID but different content are surfaced as conflicts; they are not automatically overwritten or merged.
 - AI coaching, adaptive programming, multilingual coaching, and wearable integrations.
 - Production security review, accessibility review, automated tests, and production deployment checks.
 
@@ -88,12 +89,12 @@ Without the Supabase environment variables, the app shows a configuration error 
 
 ## Account data architecture
 
-The core schema and RLS policies are in `supabase/migrations/202612290001_fitbloodsphere_core.sql`; atomic workout and nutrition write functions are in `supabase/migrations/202612290002_fitbloodsphere_atomic_writes.sql`. Both are deployed to the dedicated Supabase project `ikopvnlbelkflwmrbddj` in `ap-south-1`. See [data architecture](docs/data-architecture.md) and [the migration plan](docs/data-migration-plan.md). `src/services/supabaseData.js` maps existing screens to normalized workout, nutrition and progress tables. No demo data or existing browser recipes have been copied to the cloud. The separate `heartsync` project was not reused.
+The core schema, atomic workout/nutrition write functions and atomic saved-recipe write function are in `supabase/migrations/202612290001_fitbloodsphere_core.sql`, `202612290002_fitbloodsphere_atomic_writes.sql` and `202612290003_saved_recipe_sync.sql`. They are deployed to the dedicated Supabase project `ikopvnlbelkflwmrbddj` in `ap-south-1`. See [data architecture](docs/data-architecture.md) and [the migration plan](docs/data-migration-plan.md). `src/services/supabaseData.js` maps workouts, nutrition, progress and saved recipes to normalized cloud tables. Checked-in demo records and browser recipes are not automatically copied into accounts. The separate `heartsync` project was not reused.
 
 ## Project roadmap
 
 1. Run two-account RLS isolation tests, configure production authentication redirects and email delivery, and deploy the frontend with the Supabase environment variables.
-2. Implement safe account-data migration and recipe import/merge with reconciliation and rollback.
+2. Implement safe migration of existing workout, nutrition and progress records with reconciliation and rollback.
 3. Improve progression analytics, personal records, and reusable routines.
 4. Expand the recipe library using properly licensed India-specific food composition data and validated household recipe measurements.
 5. Add a carefully evaluated coaching layer and optional integrations.

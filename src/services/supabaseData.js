@@ -1,6 +1,8 @@
 import { supabase } from './supabaseClient.js';
 import { parseWorkoutLog, serializeWorkoutLog } from '../lib/trainingLog.js';
 import { parseMealIngredients, serializeMealIngredients } from '../lib/nutritionMath.js';
+import { mapPersonalRecipeToCloud } from '../lib/cloudDataMigration.js';
+import { mapCloudRecipeToPersonal } from '../lib/recipeSync.js';
 
 const TABLE_CONFIG = {
   workouts_c: {
@@ -427,6 +429,100 @@ async function saveNutritionRecord(record, id) {
     ? { success: true, data: [saved.data], messages: [] }
     : failure(saved.messages?.[0] ?? 'Meal saved but could not be reloaded.');
 }
+
+async function loadSavedRecipesFromCloud() {
+  if (!supabase) return failure('Supabase is not configured.');
+  try {
+    const { data: recipes, error: recipeError } = await supabase
+      .from('saved_recipes').select('*').order('updated_at', { ascending: false });
+    if (recipeError) return failure(recipeError);
+    if (!recipes?.length) return { success: true, data: [], messages: [] };
+
+    const recipeIds = recipes.map((recipe) => recipe.id);
+    const [ingredientResult, stepResult] = await Promise.all([
+      supabase.from('recipe_ingredients').select('*').in('recipe_id', recipeIds).order('position'),
+      supabase.from('recipe_steps').select('*').in('recipe_id', recipeIds).order('position'),
+    ]);
+    if (ingredientResult.error) return failure(ingredientResult.error);
+    if (stepResult.error) return failure(stepResult.error);
+
+    const ingredientsByRecipe = new Map();
+    for (const ingredient of ingredientResult.data ?? []) {
+      const list = ingredientsByRecipe.get(ingredient.recipe_id) ?? [];
+      list.push(ingredient);
+      ingredientsByRecipe.set(ingredient.recipe_id, list);
+    }
+    const stepsByRecipe = new Map();
+    for (const step of stepResult.data ?? []) {
+      const list = stepsByRecipe.get(step.recipe_id) ?? [];
+      list.push(step);
+      stepsByRecipe.set(step.recipe_id, list);
+    }
+
+    return {
+      success: true,
+      data: recipes.map((recipe) => mapCloudRecipeToPersonal(
+        recipe,
+        ingredientsByRecipe.get(recipe.id) ?? [],
+        stepsByRecipe.get(recipe.id) ?? [],
+      )),
+      messages: [],
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+async function saveSavedRecipeRecord(recipe) {
+  if (!supabase) return failure('Supabase is not configured.');
+  try {
+    const payload = mapPersonalRecipeToCloud(recipe);
+    const { data, error } = await supabase.rpc('save_saved_recipe', {
+      p_id: recipe.cloudId || null,
+      p_legacy_id: recipe.legacyId || String(recipe.id),
+      p_recipe: payload.recipe,
+      p_ingredients: payload.ingredients,
+      p_steps: payload.steps,
+    });
+    if (error) return failure(error);
+
+    const recipeId = typeof data === 'string' ? data : data?.id;
+    if (!recipeId) return failure('The database did not return the saved recipe ID.');
+
+    const refreshed = await loadSavedRecipesFromCloud();
+    if (!refreshed.success) return refreshed;
+    const saved = refreshed.data.find((item) => item.cloudId === String(recipeId));
+    if (!saved) return failure('The recipe was saved but could not be verified after reloading.');
+    return {
+      success: true,
+      data: saved,
+      inserted: Boolean(data?.inserted),
+      messages: [],
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+async function deleteSavedRecipeRecord(cloudId) {
+  if (!supabase) return failure('Supabase is not configured.');
+  if (!cloudId) return failure('The cloud recipe ID is missing.');
+  try {
+    const { data, error } = await supabase
+      .from('saved_recipes').delete().eq('id', cloudId).select('id');
+    if (error) return failure(error);
+    if (!data?.length) return failure('Recipe not found or not owned by this account.');
+    return { success: true, data: data[0].id, messages: [] };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export const savedRecipeRepository = {
+  list: loadSavedRecipesFromCloud,
+  save: saveSavedRecipeRecord,
+  remove: deleteSavedRecipeRecord,
+};
 
 export function createSupabaseTable(tableName) {
   return new SupabaseTableQuery(tableName);

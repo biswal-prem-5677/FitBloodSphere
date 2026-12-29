@@ -8,6 +8,11 @@ import {
   loadPersonalRecipes,
   savePersonalRecipe,
 } from '@/lib/savedRecipes';
+import {
+  arePersonalRecipesEquivalent,
+  mergePersonalRecipeCollections,
+  planPersonalRecipeImport,
+} from '@/lib/recipeSync';
 import MealBuilder from '@/components/MealBuilder';
 import ApperIcon from '@/components/ApperIcon';
 import { Button } from '@/components/ui/button';
@@ -26,8 +31,15 @@ export default function Recipes() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [personalRecipes, setPersonalRecipes] = useState([]);
+  const [localRecipes, setLocalRecipes] = useState([]);
+  const [cloudRecipes, setCloudRecipes] = useState([]);
   const [storageReady, setStorageReady] = useState(false);
   const [storageAvailable, setStorageAvailable] = useState(true);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [cloudLoading, setCloudLoading] = useState(true);
+  const [cloudError, setCloudError] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [importReport, setImportReport] = useState(null);
   const [selectedRecipeId, setSelectedRecipeId] = useState(RECIPE_CATALOG[0]?.id ?? '');
   const [activeDraft, setActiveDraft] = useState(null);
   const [recipeName, setRecipeName] = useState(RECIPE_CATALOG[0]?.name ?? '');
@@ -44,17 +56,50 @@ export default function Recipes() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+    let local = [];
     try {
-      setPersonalRecipes(loadPersonalRecipes(window.localStorage));
+      local = loadPersonalRecipes(window.localStorage);
+      setLocalRecipes(local);
+      setPersonalRecipes(local);
       setStorageAvailable(true);
     } catch {
       setStorageAvailable(false);
     } finally {
       setStorageReady(true);
     }
+
+    async function loadAccountRecipes() {
+      try {
+        await sdk.session.ready;
+        if (!sdk.session.user()) {
+          if (!cancelled) setCloudError('Sign in to load account recipes.');
+          return;
+        }
+        const result = await sdk.recipes.list();
+        if (!result.success) {
+          if (!cancelled) setCloudError(result.messages?.[0] ?? 'Could not load account recipes.');
+          return;
+        }
+        if (!cancelled) {
+          setCloudRecipes(result.data);
+          setPersonalRecipes(mergePersonalRecipeCollections(local, result.data));
+          setCloudReady(true);
+          setCloudError(null);
+        }
+      } catch (error) {
+        if (!cancelled) setCloudError(error?.message || 'Could not connect to account recipes.');
+      } finally {
+        if (!cancelled) setCloudLoading(false);
+      }
+    }
+
+    loadAccountRecipes();
+    return () => { cancelled = true; };
   }, []);
 
   const allRecipes = useMemo(() => [...RECIPE_CATALOG, ...personalRecipes], [personalRecipes]);
+  const importPlan = useMemo(() => planPersonalRecipeImport(localRecipes, cloudRecipes), [localRecipes, cloudRecipes]);
   const categories = useMemo(() => ['All', ...new Set(allRecipes.map((recipe) => recipe.category))], [allRecipes]);
   const recipes = useMemo(() => allRecipes.filter((recipe) => {
     const query = search.trim().toLowerCase();
@@ -135,19 +180,24 @@ export default function Recipes() {
     setPortionGrams('');
   }
 
-  function saveRecipe() {
-    if (!storageAvailable) return toast.error('Browser storage is unavailable. Your recipe cannot be saved on this device.');
+  async function saveRecipe() {
+    if (!cloudReady) return toast.error(cloudError || 'Account recipe storage is not ready. Try again.');
     if (ingredientError) return toast.error(ingredientError);
     if (!recipeName.trim()) return toast.error('Give your recipe a name.');
     if (!validServingCount) return toast.error('Choose a default serving count from 1 to 20.');
-    const id = selectedRecipe?.isPersonal ? selectedRecipe.id : `personal-${Date.now()}`;
+    const id = selectedRecipe?.isPersonal ? selectedRecipe.id : 'personal-' + Date.now();
+    const selectedCloudRecord = selectedRecipe?.cloudId
+      ? cloudRecipes.find((item) => item.cloudId === selectedRecipe.cloudId)
+      : null;
     const personalRecipe = {
       id,
+      ...(selectedCloudRecord ? { cloudId: selectedCloudRecord.cloudId } : {}),
+      ...(selectedRecipe?.legacyId ? { legacyId: selectedRecipe.legacyId } : {}),
       isPersonal: true,
       name: recipeName.trim(),
       region: selectedRecipe?.region ?? 'My recipes',
       mealType,
-      category: selectedRecipe?.isPersonal ? (selectedRecipe.category ?? 'My recipes') : (selectedRecipe?.category ?? 'My recipes'),
+      category: selectedRecipe?.category ?? 'My recipes',
       description: recipeDescription.trim(),
       prepTimeLabel: selectedRecipe?.prepTimeLabel ?? 'Not specified',
       method: selectedRecipe?.method ?? 'Personal recipe',
@@ -163,36 +213,121 @@ export default function Recipes() {
       steps: recipeSteps.split(/\r?\n/).map((step) => step.trim()).filter(Boolean),
       estimateNotes: selectedRecipe?.estimateNotes ?? 'User-defined recipe. Enter all ingredients, including oils and additions.',
     };
-
+    setSaving(true);
     try {
-      const updated = savePersonalRecipe(window.localStorage, personalRecipe);
-      setPersonalRecipes(updated);
+      const result = await sdk.recipes.save(personalRecipe);
+      if (!result.success || !result.data) throw new Error(result.messages?.[0] ?? 'Recipe could not be saved to your account.');
+      const updatedCloud = [result.data, ...cloudRecipes.filter((item) => item.id !== result.data.id)];
+      setCloudRecipes(updatedCloud);
+      let updatedLocal = localRecipes;
+      if (storageAvailable) {
+        try {
+          updatedLocal = savePersonalRecipe(window.localStorage, result.data);
+          setLocalRecipes(updatedLocal);
+        } catch {
+          toast.warning('The cloud recipe is saved, but this browser could not update its recovery copy.');
+        }
+      }
+      setPersonalRecipes(mergePersonalRecipeCollections(updatedLocal, updatedCloud));
       setActiveDraft(null);
-      setSelectedRecipeId(id);
-      toast.success(selectedRecipe?.isPersonal ? 'Personal recipe updated.' : 'Recipe saved to My Recipes.');
+      setSelectedRecipeId(result.data.id);
+      toast.success(selectedRecipe?.isPersonal ? 'Recipe updated in your FitBloodSphere account.' : 'Recipe saved to your FitBloodSphere account.');
     } catch (error) {
       toast.error(error.message || 'Recipe could not be saved.');
+    } finally {
+      setSaving(false);
     }
   }
 
-  function removePersonalRecipe() {
-    if (!selectedRecipe?.isPersonal || !storageAvailable) return;
+  async function removePersonalRecipe() {
+    if (!selectedRecipe?.isPersonal || !cloudReady) return;
+    setSaving(true);
     try {
-      const updated = deletePersonalRecipe(window.localStorage, selectedRecipe.id);
-      setPersonalRecipes(updated);
+      if (selectedRecipe.cloudId && cloudRecipes.some((item) => item.cloudId === selectedRecipe.cloudId)) {
+        const result = await sdk.recipes.remove(selectedRecipe.cloudId);
+        if (!result.success) throw new Error(result.messages?.[0] ?? 'Recipe could not be deleted from your account.');
+      }
+      let updatedLocal = localRecipes;
+      const localRecoveryCopy = localRecipes.find((item) => item.id === selectedRecipe.id);
+      const preserveLocalRecovery = Boolean(
+        selectedRecipe.cloudId && localRecoveryCopy && !arePersonalRecipesEquivalent(localRecoveryCopy, selectedRecipe)
+      );
+      if (storageAvailable && !preserveLocalRecovery) {
+        try {
+          updatedLocal = deletePersonalRecipe(window.localStorage, selectedRecipe.id);
+          setLocalRecipes(updatedLocal);
+        } catch {
+          toast.warning('The cloud recipe was deleted, but its browser recovery copy could not be removed.');
+        }
+      }
+      const updatedCloud = cloudRecipes.filter((item) => item.id !== selectedRecipe.id);
+      setCloudRecipes(updatedCloud);
+      setPersonalRecipes(mergePersonalRecipeCollections(updatedLocal, updatedCloud));
       setActiveDraft(null);
       const fallback = RECIPE_CATALOG[0];
       if (fallback) selectRecipe(fallback);
-      else {
-        setSelectedRecipeId('');
-        setDraftIngredients([]);
-      }
-      toast.success('Personal recipe deleted from this browser.');
+      else { setSelectedRecipeId(''); setDraftIngredients([]); }
+      toast.success(preserveLocalRecovery ? 'Cloud recipe deleted. A different browser copy was kept for recovery.' : 'Personal recipe deleted from your account.');
     } catch (error) {
       toast.error(error.message || 'Recipe could not be deleted.');
+    } finally {
+      setSaving(false);
     }
   }
-
+  async function importLocalRecipes() {
+    if (!cloudReady || importing) return;
+    const plan = planPersonalRecipeImport(localRecipes, cloudRecipes);
+    if (plan.importable.length === 0) {
+      if (plan.conflicts.length) toast.warning('Some browser copies differ from their cloud versions. They were left untouched.');
+      else toast.success('All local recipes already match your account.');
+      return;
+    }
+    setImporting(true);
+    setImportReport(null);
+    let inserted = 0;
+    const failures = [];
+    for (const recipe of plan.importable) {
+      const result = await sdk.recipes.save({ ...recipe, cloudId: undefined, legacyId: String(recipe.id) });
+      if (result.success) inserted += result.inserted ? 1 : 0;
+      else failures.push({ id: recipe.id, name: recipe.name, message: result.messages?.[0] ?? 'Import failed.' });
+    }
+    try {
+      const refreshed = await sdk.recipes.list();
+      if (!refreshed.success) throw new Error(refreshed.messages?.[0] ?? 'Could not verify imported recipes.');
+      setCloudRecipes(refreshed.data);
+      setPersonalRecipes(mergePersonalRecipeCollections(localRecipes, refreshed.data));
+      const verification = planPersonalRecipeImport(localRecipes, refreshed.data);
+      const attemptedIds = new Set(plan.importable.map((recipe) => recipe.id));
+      const verifiedImported = verification.alreadySynced.filter((entry) => attemptedIds.has(entry.local.id)).length;
+      const unverified = Math.max(0, plan.importable.length - verifiedImported - failures.length);
+      const report = {
+        imported: inserted,
+        verified: verifiedImported,
+        alreadySynced: plan.alreadySynced.length,
+        conflicts: verification.conflicts.length,
+        failed: failures.length + unverified,
+        failureDetails: failures,
+      };
+      setImportReport(report);
+      if (report.failed === 0 && report.conflicts === 0) {
+        toast.success('Verified ' + report.verified + ' local recipe(s) in your account. Browser copies were retained.');
+      } else {
+        toast.warning('Import finished with items requiring review. No browser copies were removed.');
+      }
+    } catch (error) {
+      setImportReport({
+        imported: inserted,
+        verified: 0,
+        alreadySynced: plan.alreadySynced.length,
+        conflicts: plan.conflicts.length,
+        failed: failures.length || plan.importable.length,
+        failureDetails: [...failures, { id: 'verification', name: 'Cloud verification', message: error.message }],
+      });
+      toast.error('Recipe import could not be fully verified. Browser copies were retained.');
+    } finally {
+      setImporting(false);
+    }
+  }
   async function createNutritionEntry({ totals, ingredients, name }) {
     if (!selectedRecipe) return toast.error('Choose a recipe first.');
     const snapshotError = validateMealIngredients(ingredients);
@@ -259,6 +394,42 @@ export default function Recipes() {
         </div>
         <Button onClick={startNewRecipe}><ApperIcon name="Plus" size={16} /> New personal recipe</Button>
       </header>
+
+      <section className="rounded-2xl border border-border bg-card p-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-heading text-base font-semibold">Account recipe sync</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {cloudLoading
+                ? 'Loading recipes from your account…'
+                : cloudError
+                  ? cloudError
+                  : cloudRecipes.length + ' recipe(s) are stored in your account. Your ' + localRecipes.length + ' browser recovery copy/copies remain untouched.'}
+            </p>
+            {importPlan.conflicts.length > 0 && (
+              <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+                {importPlan.conflicts.length} browser recipe(s) differ from a cloud recipe with the same ID. They were not overwritten; review these copies before resolving them.
+              </p>
+            )}
+            {importReport && (
+              <p role="status" className="mt-2 text-xs text-muted-foreground">
+                Import result: {importReport.verified} verified, {importReport.alreadySynced} already matched, {importReport.conflicts} conflict(s), {importReport.failed} failed. Browser storage was not cleared.
+              </p>
+            )}
+            {importReport?.failureDetails?.length > 0 && (
+              <ul className="mt-2 space-y-1 text-xs text-destructive">
+                {importReport.failureDetails.slice(0, 5).map((item) => (
+                  <li key={item.id}>{item.name}: {item.message}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <Button type="button" variant="outline" disabled={!cloudReady || importing || importPlan.importable.length === 0} onClick={importLocalRecipes}>
+            <ApperIcon name="CloudUpload" size={16} />
+            {importing ? 'Importing…' : 'Import ' + importPlan.importable.length + ' local recipe(s)'}
+          </Button>
+        </div>
+      </section>
 
       <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -341,19 +512,21 @@ export default function Recipes() {
             </Field>
 
             <div className="flex flex-wrap gap-2">
-              <Button disabled={!storageReady || !storageAvailable || Boolean(ingredientError) || !recipeName.trim() || !validServingCount} onClick={saveRecipe}>
+              <Button disabled={!storageReady || !cloudReady || saving || Boolean(ingredientError) || !recipeName.trim() || !validServingCount} onClick={saveRecipe}>
                 <ApperIcon name="Save" size={16} /> {selectedRecipe.isPersonal ? 'Update saved recipe' : 'Save as my recipe'}
               </Button>
               {selectedRecipe.isPersonal && (
-                <Button variant="outline" className="text-destructive" onClick={removePersonalRecipe}>
+                <Button variant="outline" className="text-destructive" disabled={saving} onClick={removePersonalRecipe}>
                   <ApperIcon name="Trash2" size={16} /> Delete saved recipe
                 </Button>
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              {storageAvailable
-                ? 'Personal recipes are currently saved in this browser only. They do not sync to another device or account until FitBloodSphere has a connected user database.'
-                : 'This browser has disabled local storage, so personal recipes cannot be saved here.'}
+              {cloudReady
+                ? 'Personal recipes are saved to your FitBloodSphere account and sync across devices. This browser keeps a recovery copy; cloud imports never clear browser storage automatically.'
+                : cloudError
+                  ? 'Account recipe storage is unavailable. Your existing browser recipes have been kept and are not being uploaded or deleted.'
+                  : 'Connecting to your account recipe library…'}
             </p>
 
             <div className="space-y-3">

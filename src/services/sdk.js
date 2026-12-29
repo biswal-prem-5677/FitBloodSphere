@@ -1,5 +1,5 @@
 import { supabase, supabaseConfigured } from './supabaseClient.js';
-import { createSupabaseTable } from './supabaseData.js';
+import { createSupabaseTable, savedRecipeRepository } from './supabaseData.js';
 
 function mapAuthUser(user) {
   if (!user) return null;
@@ -177,4 +177,5 @@ Object.defineProperty(session, 'initError', { get: () => initError });
 export const sdk = {
   session,
   table: (tableName) => createSupabaseTable(tableName),
+  recipes: savedRecipeRepository,
 };
