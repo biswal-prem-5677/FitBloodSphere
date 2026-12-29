@@ -34,23 +34,8 @@ export default function RootLayout() {
     hasInitRef.current = true;
 
     let isMounted = true;
-    const init = async () => {
-      try {
-        const currentUser = sdk.session.user();
-        if (!isMounted) return;
-        if (currentUser) {
-          dispatch(setUser(currentUser));
-          handlePostAuthNavigation();
-        } else {
-          dispatch(setInitialized());
-        }
-      } catch {
-        if (isMounted) dispatch(setInitialized());
-      }
-    };
-    init();
-
     const unsub = sdk.session.subscribe((state) => {
+      if (!isMounted) return;
       if (state.status === 'authenticated' && state.user) {
         dispatch(setUser(state.user));
         handlePostAuthNavigation();
@@ -58,6 +43,17 @@ export default function RootLayout() {
         dispatch(clearUser());
       }
     });
+
+    // Restore the persisted Supabase session before private routes mount.
+    Promise.resolve(sdk.session.ready)
+      .then(() => {
+        if (!isMounted) return;
+        if (sdk.session.user()) handlePostAuthNavigation();
+        else dispatch(setInitialized());
+      })
+      .catch(() => {
+        if (isMounted) dispatch(setInitialized());
+      });
 
     return () => { isMounted = false; unsub(); };
   }, [dispatch]);

@@ -28,6 +28,7 @@ export default function ResetPassword() {
 function HeadlessResetPassword() {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
+  const tokenHash = params.get('token_hash') || '';
 
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -43,7 +44,7 @@ function HeadlessResetPassword() {
     if (password !== confirmPassword) { setError('Passwords do not match'); return; }
     setLoading(true);
     try {
-      const result = await sdk.session.resetPassword({ token, newPassword: password });
+      const result = await sdk.session.resetPassword({ tokenHash, token, newPassword: password });
       if (result.ok) {
         setDone(true);
       } else {

@@ -44,6 +44,7 @@ export default function AuthPage({ mode }) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
 
   const hasUI = Boolean(sdk.session.ui);
   const connectionFailed = sdk.session.initFailed;
@@ -60,6 +61,7 @@ export default function AuthPage({ mode }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setLoading(true);
     try {
       // profileSlug binds the credentials to the profile whose login page this is. The connect step
@@ -72,9 +74,15 @@ export default function AuthPage({ mode }) {
         if (password !== confirmPassword) { setError('Passwords do not match'); setLoading(false); return; }
         result = await sdk.session.register({ email, password, ...(profileSlug && { profileSlug }) });
       }
-      if (result.ok) {
+      if (result.ok && result.requiresEmailConfirmation) {
+        setNotice('Your account has been created. Check your email for the confirmation link before signing in.');
+        setPassword('');
+        setConfirmPassword('');
+      } else if (result.ok && result.value) {
         dispatch(setUser(result.value));
         navigate(redirectAfterAuth);
+      } else if (result.ok) {
+        setNotice('Check your email to finish setting up your account.');
       } else {
         setError(result.error?.message || 'Authentication failed');
       }
@@ -105,6 +113,7 @@ export default function AuthPage({ mode }) {
             Authentication service is unreachable. This may be due to a network issue or CORS configuration.
           </p>
           {error && <p className="text-sm text-destructive">{error}</p>}
+        {notice && <p role="status" className="rounded-lg border border-success/30 bg-success/5 p-3 text-sm text-success">{notice}</p>}
           <Button variant="outline" onClick={handleRetry} disabled={loading} className="w-full">
             {loading ? 'Retrying…' : 'Retry'}
           </Button>

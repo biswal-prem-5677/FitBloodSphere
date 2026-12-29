@@ -18,8 +18,8 @@ export default function Workouts() {
   const [status, setStatus] = useState('All');
   const { data, loading, error, run } = useFetch(() => {
     let query = sdk.table('workouts_c').select(FIELDS).orderByDesc('date_c');
-    if (search.trim()) query = query.where(window.ApperSDK.CoreSDK.contains('Name', search.trim()));
-    if (status !== 'All') query = query.where(window.ApperSDK.CoreSDK.eq('status_c', status));
+    if (search.trim()) query = query.where({field: 'Name', operator: 'ilike', value: search.trim()});
+    if (status !== 'All') query = query.where({field: 'status_c', operator: 'eq', value: status});
     return query.fetch().then((result) => {
       if (!result.success) throw new Error(result.message);
       return result.data;
