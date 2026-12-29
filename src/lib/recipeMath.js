@@ -3,21 +3,25 @@ import { calculateMealNutrition, validateMealIngredients } from './nutritionMath
 
 const foodById = new Map(FOOD_CATALOG.map((food) => [food.id, food]));
 
+function round1(value) {
+  return Math.round((value + Number.EPSILON) * 10) / 10;
+}
+
 export function buildRecipeIngredients(recipe) {
   if (!recipe || !Array.isArray(recipe.ingredients)) return [];
-  return recipe.ingredients.map((entry) => {
+  return recipe.ingredients.map((entry, index) => {
     const food = foodById.get(entry.foodId);
-    if (!food) {
+    if (!food && !entry.per100) {
       throw new Error(`Recipe "${recipe.name}" references an unknown food: ${entry.foodId}.`);
     }
     return {
-      id: `${recipe.id}-${food.id}`,
-      foodId: food.id,
-      name: food.name,
+      id: `${recipe.id}-${entry.foodId}-${index}`,
+      foodId: String(entry.foodId ?? 'custom'),
+      name: String(food?.name ?? entry.name ?? '').trim(),
       grams: Number(entry.grams),
-      per100: { ...food.per100 },
-      source: food.source,
-      sourceRecord: food.sourceRecord,
+      per100: { ...(food?.per100 ?? entry.per100) },
+      source: food?.source ?? String(entry.source ?? 'User-entered'),
+      sourceRecord: food?.sourceRecord ?? String(entry.sourceRecord ?? ''),
     };
   });
 }
@@ -67,4 +71,43 @@ export function validateRecipeCatalog(recipes) {
     }
   }
   return null;
+}
+
+export function calculateCookedYieldNutrition(batchIngredients, cookedYieldGrams, portionGrams) {
+  const ingredientError = validateMealIngredients(batchIngredients);
+  if (ingredientError) throw new Error(ingredientError);
+
+  const cookedYield = Number(cookedYieldGrams);
+  const portion = Number(portionGrams);
+  if (!Number.isFinite(cookedYield) || cookedYield <= 0 || cookedYield > 100000) {
+    throw new Error('Enter the measured cooked batch weight in grams (1–100,000 g).');
+  }
+  if (!Number.isFinite(portion) || portion <= 0 || portion > cookedYield) {
+    throw new Error('The portion must be greater than 0 g and no larger than the cooked batch.');
+  }
+
+  const batchTotals = calculateMealNutrition(batchIngredients);
+  const per100g = Object.fromEntries(Object.entries(batchTotals).map(([key, value]) => [
+    key,
+    round1((value * 100) / cookedYield),
+  ]));
+  const portionTotals = Object.fromEntries(Object.entries(batchTotals).map(([key, value]) => [
+    key,
+    round1((value * portion) / cookedYield),
+  ]));
+
+  return {
+    cookedYieldGrams: cookedYield,
+    portionGrams: portion,
+    batchTotals,
+    per100g,
+    portionTotals,
+    estimatedPortionsInBatch: round1(cookedYield / portion),
+    assumptions: [
+      'All calculated ingredient nutrients are assumed to remain in the cooked batch.',
+      'Nutrients are assumed to be evenly distributed throughout the final cooked weight.',
+      'Water changes final weight but does not add calories or macronutrients.',
+      'Drained liquid, discarded cooking fat, nutrient degradation and ingredient-specific retention are not modelled.',
+    ],
+  };
 }
