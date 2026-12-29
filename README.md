@@ -20,6 +20,8 @@ FitBloodSphere is a fitness tracking web app prototype for planning workouts, re
 - Starter food catalogue with generic USDA FoodData Central reference values and per-item provenance.
 - Recipes & Meal Prep page with seven editable regional-inspired recipe templates, ingredient substitutions/additions, serving scaling, preparation steps, and one-serving logging into the nutrition journal.
 - Recipe calculations preserve the underlying ingredient source records and clearly separate one-serving estimates from scaled batch totals.
+- Personal recipe workflow supports creating recipes from scratch, saving copies of starter recipes, editing, deleting and reusing saved recipes.
+- Cooked-yield calculator accepts the measured final batch weight and a plated portion weight, then estimates nutrition per 100 g cooked and for the measured portion.
 - Progress check-ins for body weight and body-fat entries, with a basic recorded-weight trend.
 
 ## Known limitations and roadmap
@@ -29,7 +31,8 @@ The following are not implemented or production-verified:
 - Live database, durable persistence, and backend-enforced per-user row-level access.
 - Normalized workout, exercise, and set tables; the current per-set data is stored as structured JSON in the existing workout log field.
 - Background rest notifications, live session mode, saved reusable plans, and advanced progressive-overload recommendations.
-- Comprehensive India-specific food coverage, validated recipe-specific cooked-yield factors, a large verified branded food catalogue, barcode/photo/voice meal logging, and micronutrient tracking. Current regional-inspired recipes are editable templates built from a small generic USDA reference catalogue; they are not canonical recipes or a complete Indian food database.
+- Comprehensive India-specific food coverage, validated recipe-specific nutrient-retention factors, a large verified branded food catalogue, barcode/photo/voice meal logging, and micronutrient tracking. Current regional-inspired recipes are editable templates built from a small generic USDA reference catalogue; they are not canonical recipes or a complete Indian food database.
+- Personal recipes are currently stored in the current browser's local storage only. They do not sync across devices or user accounts; authenticated cloud storage and per-user access controls require the future backend.
 - AI coaching, adaptive programming, multilingual coaching, and wearable integrations.
 - Production security review, accessibility review, automated tests, and production deployment checks.
 
@@ -79,7 +82,7 @@ Without valid Apper project configuration and an appropriate auth/data environme
 - Do not connect real user data or use the prototype for health, medical, or clinical decisions.
 - USDA FoodData Central reference nutrient values are public-domain CC0 data; the starter catalogue lists source records and uses per-100 g values. Generic reference samples are not guaranteed to match Indian varieties or recipes. The older Indian meal quick-add presets remain illustrative estimates.
 - Ingredient-based meals and recipe servings store snapshots of food values, sources and gram quantities inside `ingredients_c` alongside calculated totals. This is a prototype storage shape; normalize into meal and meal-ingredient tables before production scale.
-- Recipe batch scaling multiplies entered ingredient quantities and nutrient totals; it does not model water absorption, cooked yield, drained-liquid losses, nutrient degradation, oil absorption or recipe-specific retention factors. Ingredients such as oil, ghee, sauces and seasonings must be added separately when used. Sodium and micronutrients are not currently calculated.
+- Recipe batch scaling multiplies entered ingredient quantities and nutrient totals. The cooked-yield view divides ingredient-derived nutrients by the measured final cooked weight and assumes complete nutrient retention and even distribution. It does not model drained-liquid losses, cooking degradation, oil absorption or recipe-specific retention factors. Ingredients such as oil, ghee, sauces and seasonings must be added separately when used. Sodium and micronutrients are not currently calculated.
 - Workout volume is estimated as reps × load for each set. Bodyweight and cardio entries logged at 0 kg are not comparable to loaded strength volume.
 
 ## Project roadmap
@@ -105,7 +108,7 @@ Reference: [ICMR–NIN Indian Food Composition Tables 2017 (official publication
 
 ## Automated checks
 
-Run `npm test` for the training-progression, ingredient-calculation and recipe-scaling tests and `npm run build` for a production bundle. GitHub Actions runs both commands on pushes and pull requests to `main`.
+Run `npm test` for the training-progression, ingredient-calculation, recipe-scaling, personal-recipe storage and cooked-yield tests and `npm run build` for a production bundle. GitHub Actions runs both commands on pushes and pull requests to `main`.
 
 ## License
 
