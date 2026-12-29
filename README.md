@@ -18,6 +18,8 @@ FitBloodSphere is a fitness tracking web app prototype for planning workouts, re
 - Exercise reference library with 25 movements, muscle group, equipment, level, and technique cues.
 - Nutrition journal with manual entries plus an ingredient-based meal builder, editable gram quantities, calculated energy/macros/fibre, and per-meal ingredient snapshots.
 - Starter food catalogue with generic USDA FoodData Central reference values and per-item provenance.
+- Recipes & Meal Prep page with seven editable regional-inspired recipe templates, ingredient substitutions/additions, serving scaling, preparation steps, and one-serving logging into the nutrition journal.
+- Recipe calculations preserve the underlying ingredient source records and clearly separate one-serving estimates from scaled batch totals.
 - Progress check-ins for body weight and body-fat entries, with a basic recorded-weight trend.
 
 ## Known limitations and roadmap
@@ -27,7 +29,7 @@ The following are not implemented or production-verified:
 - Live database, durable persistence, and backend-enforced per-user row-level access.
 - Normalized workout, exercise, and set tables; the current per-set data is stored as structured JSON in the existing workout log field.
 - Background rest notifications, live session mode, saved reusable plans, and advanced progressive-overload recommendations.
-- Comprehensive India-specific food coverage, recipe-specific cooked-yield factors, branded barcode lookup, photo/voice meal logging, and micronutrient tracking. The starter catalogue uses generic USDA reference foods; Indian varieties, brands, portions and recipes can differ.
+- Comprehensive India-specific food coverage, validated recipe-specific cooked-yield factors, a large verified branded food catalogue, barcode/photo/voice meal logging, and micronutrient tracking. Current regional-inspired recipes are editable templates built from a small generic USDA reference catalogue; they are not canonical recipes or a complete Indian food database.
 - AI coaching, adaptive programming, multilingual coaching, and wearable integrations.
 - Production security review, accessibility review, automated tests, and production deployment checks.
 
@@ -76,7 +78,8 @@ Without valid Apper project configuration and an appropriate auth/data environme
 - Mock policies are not a substitute for backend-enforced row-level security.
 - Do not connect real user data or use the prototype for health, medical, or clinical decisions.
 - USDA FoodData Central reference nutrient values are public-domain CC0 data; the starter catalogue lists source records and uses per-100 g values. Generic reference samples are not guaranteed to match Indian varieties or recipes. The older Indian meal quick-add presets remain illustrative estimates.
-- Ingredient-based meals store a snapshot of food values, sources and gram quantities inside `ingredients_c` alongside calculated totals. This is a prototype storage shape; normalize into meal and meal-ingredient tables before production scale.
+- Ingredient-based meals and recipe servings store snapshots of food values, sources and gram quantities inside `ingredients_c` alongside calculated totals. This is a prototype storage shape; normalize into meal and meal-ingredient tables before production scale.
+- Recipe batch scaling multiplies entered ingredient quantities and nutrient totals; it does not model water absorption, cooked yield, drained-liquid losses, nutrient degradation, oil absorption or recipe-specific retention factors. Ingredients such as oil, ghee, sauces and seasonings must be added separately when used. Sodium and micronutrients are not currently calculated.
 - Workout volume is estimated as reps × load for each set. Bodyweight and cardio entries logged at 0 kg are not comparable to loaded strength volume.
 
 ## Project roadmap
@@ -84,19 +87,25 @@ Without valid Apper project configuration and an appropriate auth/data environme
 1. Connect a real database and establish verified authentication, ownership, and row-level security.
 2. Normalize workout sessions, exercises, and sets into separate records once the backend schema is approved.
 3. Improve progression analytics, personal records, and reusable routines.
-4. Build a sourced, portion-aware nutrition catalogue with regional foods.
+4. Expand the recipe library using properly licensed India-specific food composition data and validated household recipe measurements.
 5. Add a carefully evaluated coaching layer and optional integrations.
 6. Complete functional, security, accessibility, and deployment testing before launch.
 
 ## Nutrition data provenance
 
-The starter ingredient references are based on USDA FoodData Central SR Legacy and Foundation Foods records. USDA states that FoodData Central data are public domain and released under CC0 1.0; the app attributes FoodData Central and stores the relevant SR Legacy NDB record identifiers. This generic reference set is not a complete Indian food composition database and should not be treated as exact for local cultivars, cooking methods, brands or recipes.
+The starter ingredient references are based on USDA FoodData Central SR Legacy and Foundation Foods records. USDA states that FoodData Central data are public domain and released under CC0 1.0; the app attributes FoodData Central and stores the relevant SR Legacy NDB record identifiers. This generic reference set is not a complete Indian food composition database and should not be treated as exact for local cultivars, cooking methods, brands or recipes. The seven recipe cards are editable meal-prep templates, not laboratory-analysed recipes.
 
 Reference: [USDA FoodData Central API guide and data licensing](https://fdc.nal.usda.gov/api-guide/).
 
+### Indian Food Composition Tables (IFCT 2017)
+
+The official IFCT 2017 publication is an important Indian-specific reference, but its copyright notice says that reproduction for creating a product in an electronic format requires prior written permission from the National Institute of Nutrition. This repository does not copy IFCT tabular values. FitBloodSphere should obtain written permission before incorporating those data, or use appropriately licensed original analytical data.
+
+Reference: [ICMR–NIN Indian Food Composition Tables 2017 (official publication)](https://www.nin.res.in/ebooks/IFCT2017_16122024.pdf).
+
 ## Automated checks
 
-Run `npm test` for the training-progression calculation tests and `npm run build` for a production bundle. GitHub Actions runs both commands on pushes and pull requests to `main`.
+Run `npm test` for the training-progression, ingredient-calculation and recipe-scaling tests and `npm run build` for a production bundle. GitHub Actions runs both commands on pushes and pull requests to `main`.
 
 ## License
 
