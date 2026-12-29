@@ -85,6 +85,10 @@ Without valid Apper project configuration and an appropriate auth/data environme
 - Recipe batch scaling multiplies entered ingredient quantities and nutrient totals. The cooked-yield view divides ingredient-derived nutrients by the measured final cooked weight and assumes complete nutrient retention and even distribution. It does not model drained-liquid losses, cooking degradation, oil absorption or recipe-specific retention factors. Ingredients such as oil, ghee, sauces and seasonings must be added separately when used. Sodium and micronutrients are not currently calculated.
 - Workout volume is estimated as reps × load for each set. Bodyweight and cardio entries logged at 0 kg are not comparable to loaded strength volume.
 
+## Account data architecture (prepared, not yet connected)
+
+The target per-user Postgres schema and RLS policies are in `supabase/migrations/202612290001_fitbloodsphere_core.sql`. Pure legacy-data conversion functions and tests are in `src/lib/cloudDataMigration.js`. See [data architecture](docs/data-architecture.md) and the [migration plan](docs/data-migration-plan.md). These are preparation only: the checked-in runtime still uses the Apper MemoryAdapter and browser-local personal recipe storage. No FitBloodSphere Supabase project is connected and no cloud sync is active. The existing `heartsync` Supabase project is a separate app and must not be reused.
+
 ## Project roadmap
 
 1. Connect a real database and establish verified authentication, ownership, and row-level security.
