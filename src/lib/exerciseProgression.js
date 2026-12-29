@@ -1,4 +1,4 @@
-import { parseWorkoutLog } from '@/lib/trainingLog';
+import { parseWorkoutLog } from './trainingLog.js';
 
 export function normalizeExerciseName(name) {
   return String(name ?? '').trim().toLocaleLowerCase().replace(/\s+/g, ' ');
