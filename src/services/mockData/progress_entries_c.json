@@ -1,0 +1,16 @@
+{
+  "_meta": {
+    "_table": { "label": "Progress entry", "plural": "Progress", "icon": "TrendingUp" },
+    "Name": { "type": "Text", "label": "Entry", "required": true },
+    "entryDate_c": { "type": "Date", "label": "Date", "required": true },
+    "weightKg_c": { "type": "Number", "label": "Weight (kg)" },
+    "bodyFat_c": { "type": "Number", "label": "Body fat (%)" },
+    "notes_c": { "type": "MultilineText", "label": "Notes" }
+  },
+  "records": [
+    { "Id": "c3000000-0000-4000-8000-000000000001", "Name": "Weekly check-in", "entryDate_c": "2026-12-29", "weightKg_c": 72.4, "bodyFat_c": 18.5, "notes_c": "Energy and sleep felt steady.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-29T08:00:00Z", "ModifiedOn": "2026-12-29T08:00:00Z" },
+    { "Id": "c3000000-0000-4000-8000-000000000002", "Name": "Weekly check-in", "entryDate_c": "2026-12-22", "weightKg_c": 72.8, "bodyFat_c": 18.7, "notes_c": "Kept activity consistent.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-22T08:00:00Z", "ModifiedOn": "2026-12-22T08:00:00Z" },
+    { "Id": "c3000000-0000-4000-8000-000000000003", "Name": "Weekly check-in", "entryDate_c": "2026-12-15", "weightKg_c": 73.1, "bodyFat_c": 18.9, "notes_c": "Strength sessions progressing.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-15T08:00:00Z", "ModifiedOn": "2026-12-15T08:00:00Z" },
+    { "Id": "c3000000-0000-4000-8000-000000000004", "Name": "Weekly check-in", "entryDate_c": "2026-12-08", "weightKg_c": 73.6, "bodyFat_c": 19.2, "notes_c": "Baseline measurement.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-08T08:00:00Z", "ModifiedOn": "2026-12-08T08:00:00Z" }
+  ]
+}

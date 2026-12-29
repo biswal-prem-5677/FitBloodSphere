@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "_table": { "label": "Nutrition log", "plural": "Nutrition", "icon": "Apple" },
+    "Name": { "type": "Text", "label": "Meal", "required": true },
+    "logDate_c": { "type": "Date", "label": "Date", "required": true },
+    "mealType_c": { "type": "Picklist", "label": "Meal type", "values": "Breakfast,Lunch,Dinner,Snack" },
+    "calories_c": { "type": "Number", "label": "Calories" },
+    "protein_c": { "type": "Number", "label": "Protein (g)" },
+    "carbs_c": { "type": "Number", "label": "Carbs (g)" },
+    "fats_c": { "type": "Number", "label": "Fats (g)" }
+  },
+  "records": [
+    { "Id": "b2000000-0000-4000-8000-000000000001", "Name": "Oats, banana and yogurt", "logDate_c": "2026-12-29", "mealType_c": "Breakfast", "calories_c": 420, "protein_c": 24, "carbs_c": 58, "fats_c": 11, "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-29T07:30:00Z", "ModifiedOn": "2026-12-29T07:30:00Z" },
+    { "Id": "b2000000-0000-4000-8000-000000000002", "Name": "Rice, dal and paneer", "logDate_c": "2026-12-29", "mealType_c": "Lunch", "calories_c": 610, "protein_c": 29, "carbs_c": 78, "fats_c": 18, "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-29T12:30:00Z", "ModifiedOn": "2026-12-29T12:30:00Z" },
+    { "Id": "b2000000-0000-4000-8000-000000000003", "Name": "Apple and almonds", "logDate_c": "2026-12-28", "mealType_c": "Snack", "calories_c": 210, "protein_c": 5, "carbs_c": 24, "fats_c": 12, "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-28T15:00:00Z", "ModifiedOn": "2026-12-28T15:00:00Z" },
+    { "Id": "b2000000-0000-4000-8000-000000000004", "Name": "Vegetable khichdi", "logDate_c": "2026-12-27", "mealType_c": "Dinner", "calories_c": 480, "protein_c": 18, "carbs_c": 70, "fats_c": 12, "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-27T19:00:00Z", "ModifiedOn": "2026-12-27T19:00:00Z" }
+  ]
+}

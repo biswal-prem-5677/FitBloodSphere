@@ -1,0 +1,125 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { sdk } from '@/services/sdk';
+import { useFetch } from '@/hooks/useFetch';
+import ApperIcon from '@/components/ApperIcon';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
+
+export const route = { path: '/nutrition', layout: 'owner', access: 'authenticated' };
+export const nav = { icon: 'Apple', label: 'Nutrition', section: 'Track', order: 40 };
+const FIELDS = ['Name', 'logDate_c', 'mealType_c', 'calories_c', 'protein_c', 'carbs_c', 'fats_c'];
+
+export default function Nutrition() {
+  const [form, setForm] = useState({ Name: '', logDate_c: new Date().toISOString().slice(0, 10), mealType_c: 'Breakfast', calories_c: '', protein_c: '', carbs_c: '', fats_c: '' });
+  const [saving, setSaving] = useState(false);
+  const { data, loading, error, run } = useFetch(() => sdk.table('nutrition_logs_c').select(FIELDS).orderByDesc('logDate_c').limit(50).fetch().then((r) => {
+    if (!r.success) throw new Error(r.message);
+    return r.data;
+  }), []);
+  const rows = data ?? [];
+  const today = new Date().toISOString().slice(0, 10);
+  const todayRows = rows.filter((item) => item.logDate_c === today);
+  const totals = todayRows.reduce((acc, item) => ({
+    calories: acc.calories + Number(item.calories_c || 0),
+    protein: acc.protein + Number(item.protein_c || 0),
+    carbs: acc.carbs + Number(item.carbs_c || 0),
+    fats: acc.fats + Number(item.fats_c || 0),
+  }), { calories: 0, protein: 0, carbs: 0, fats: 0 });
+
+  async function addMeal(event) {
+    event.preventDefault();
+    if (!form.Name.trim()) return toast.error('Enter a meal description.');
+    setSaving(true);
+    try {
+      const result = await sdk.table('nutrition_logs_c').create({
+        ...form,
+        Name: form.Name.trim(),
+        calories_c: Number(form.calories_c || 0),
+        protein_c: Number(form.protein_c || 0),
+        carbs_c: Number(form.carbs_c || 0),
+        fats_c: Number(form.fats_c || 0),
+      });
+      if (!result.data?.length) return toast.error(result.messages?.[0] ?? 'Meal could not be saved.');
+      toast.success('Meal added.');
+      setForm((old) => ({ ...old, Name: '', calories_c: '', protein_c: '', carbs_c: '', fats_c: '' }));
+      run();
+    } catch (err) {
+      toast.error(err.message || 'Meal could not be saved.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Fuel & recovery</p>
+        <h1 className="mt-1 font-heading text-3xl font-bold">Nutrition journal</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Record meals and get a simple view of your daily intake.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[['Calories', totals.calories, 'kcal'], ['Protein', totals.protein, 'g'], ['Carbs', totals.carbs, 'g'], ['Fats', totals.fats, 'g']].map(([label, value, unit]) => (
+          <div key={label} className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs text-muted-foreground">{label} today</p>
+            <p className="mt-2 font-heading text-2xl font-bold">{value} <span className="text-sm font-medium text-muted-foreground">{unit}</span></p>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+        <form onSubmit={addMeal} className="space-y-4 rounded-2xl border border-border bg-card p-5">
+          <h2 className="font-heading text-xl font-semibold">Add a meal</h2>
+          <Field label="Meal description"><Input required value={form.Name} onChange={(e) => setForm({ ...form, Name: e.target.value })} placeholder="e.g. Dal, rice and vegetables" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Date"><Input type="date" value={form.logDate_c} onChange={(e) => setForm({ ...form, logDate_c: e.target.value })} /></Field>
+            <Field label="Meal">
+              <Select value={form.mealType_c} onValueChange={(v) => setForm({ ...form, mealType_c: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{['Breakfast', 'Lunch', 'Dinner', 'Snack'].map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              ['calories_c', 'Calories', 'e.g. 450'],
+              ['protein_c', 'Protein (g)', 'e.g. 25'],
+              ['carbs_c', 'Carbs (g)', 'e.g. 60'],
+              ['fats_c', 'Fats (g)', 'e.g. 12'],
+            ].map(([key, label, placeholder]) => (
+              <Field key={key} label={label}><Input min="0" type="number" placeholder={placeholder} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></Field>
+            ))}
+          </div>
+          <Button type="submit" disabled={saving} className="w-full">{saving ? 'Saving...' : 'Add meal'}</Button>
+        </form>
+        <div className="rounded-2xl border border-border bg-card p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-heading text-xl font-semibold">Recent meals</h2>
+            <span className="text-xs text-muted-foreground">{rows.length} entries</span>
+          </div>
+          {loading ? <div className="space-y-3"><div className="h-14 animate-pulse rounded bg-muted" /><div className="h-14 animate-pulse rounded bg-muted" /></div> : error ? (
+            <p className="text-sm text-destructive">{error.message}<Button variant="ghost" size="sm" onClick={run}>Retry</Button></p>
+          ) : rows.length ? (
+            <div className="divide-y divide-border">
+              {rows.map((item) => (
+                <Link key={item.Id} to={`/nutrition/${item.Id}`} className="flex items-center gap-3 py-3 hover:text-primary">
+                  <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary"><ApperIcon name="Utensils" size={17} /></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{item.Name}</span><span className="text-xs text-muted-foreground">{item.logDate_c} · {item.mealType_c}</span></span>
+                  <span className="text-sm font-medium tabular-nums">{item.calories_c} kcal</span>
+                  <ApperIcon name="ChevronRight" size={16} className="text-muted-foreground" />
+                </Link>
+              ))}
+            </div>
+          ) : <p className="py-8 text-center text-sm text-muted-foreground">No meals logged yet.</p>}
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground">Nutrition needs vary by person, activity, and health context. Treat these totals as logging aids, not medical or dietary prescriptions.</p>
+    </div>
+  );
+}
+
+function Field({ label, children }) {
+  return <div className="space-y-2"><Label>{label}</Label>{children}</div>;
+}

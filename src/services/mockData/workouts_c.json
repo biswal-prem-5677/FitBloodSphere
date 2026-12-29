@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "_table": { "label": "Workout", "plural": "Workouts", "icon": "Dumbbell" },
+    "Name": { "type": "Text", "label": "Workout name", "required": true },
+    "date_c": { "type": "Date", "label": "Workout date", "required": true },
+    "duration_c": { "type": "Number", "label": "Duration (minutes)", "required": true },
+    "focus_c": { "type": "Picklist", "label": "Focus", "values": "Strength,Cardio,Mobility,Full body,Recovery" },
+    "status_c": { "type": "Picklist", "label": "Status", "values": "Planned,Completed,Skipped" },
+    "exerciseLog_c": { "type": "MultilineText", "label": "Exercise sets log" },
+    "notes_c": { "type": "MultilineText", "label": "Notes" }
+  },
+  "records": [
+    { "Id": "a1000000-0000-4000-8000-000000000001", "Name": "Upper body strength", "date_c": "2026-12-29", "duration_c": 55, "focus_c": "Strength", "status_c": "Completed", "exerciseLog_c": "Bench press | 3 | 8 | 40\nDumbbell row | 3 | 10 | 16\nShoulder press | 3 | 10 | 12", "notes_c": "Bench press, rows, shoulder press and accessories.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-29T08:00:00Z", "ModifiedOn": "2026-12-29T08:00:00Z" },
+    { "Id": "a1000000-0000-4000-8000-000000000002", "Name": "Easy zone 2 walk", "date_c": "2026-12-28", "duration_c": 35, "focus_c": "Cardio", "status_c": "Completed", "notes_c": "Comfortable pace, steady breathing.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-28T09:00:00Z", "ModifiedOn": "2026-12-28T09:00:00Z" },
+    { "Id": "a1000000-0000-4000-8000-000000000003", "Name": "Lower body foundations", "date_c": "2026-12-27", "duration_c": 50, "focus_c": "Strength", "status_c": "Completed", "notes_c": "Squat pattern, hinge, split squat and calf raises.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-27T08:00:00Z", "ModifiedOn": "2026-12-27T08:00:00Z" },
+    { "Id": "a1000000-0000-4000-8000-000000000004", "Name": "Mobility reset", "date_c": "2026-12-26", "duration_c": 20, "focus_c": "Mobility", "status_c": "Completed", "notes_c": "Hips, thoracic spine and ankles.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-26T07:00:00Z", "ModifiedOn": "2026-12-26T07:00:00Z" },
+    { "Id": "a1000000-0000-4000-8000-000000000005", "Name": "Full body circuit", "date_c": "2026-12-31", "duration_c": 45, "focus_c": "Full body", "status_c": "Planned", "notes_c": "Keep effort moderate and focus on technique.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-28T10:00:00Z", "ModifiedOn": "2026-12-28T10:00:00Z" },
+    { "Id": "a1000000-0000-4000-8000-000000000006", "Name": "Tempo intervals", "date_c": "2026-12-24", "duration_c": 30, "focus_c": "Cardio", "status_c": "Skipped", "notes_c": "Moved to next week.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-23T11:00:00Z", "ModifiedOn": "2026-12-23T11:00:00Z" },
+    { "Id": "a1000000-0000-4000-8000-000000000007", "Name": "Recovery and stretching", "date_c": "2026-12-22", "duration_c": 25, "focus_c": "Recovery", "status_c": "Completed", "notes_c": "Gentle movement and breathing.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-22T09:00:00Z", "ModifiedOn": "2026-12-22T09:00:00Z" },
+    { "Id": "a1000000-0000-4000-8000-000000000008", "Name": "Push strength", "date_c": "2026-12-20", "duration_c": 48, "focus_c": "Strength", "status_c": "Completed", "notes_c": "Controlled reps, stop short of failure.", "Owner": { "Id": "a41c9d27-5e8f-4b06-9c3a-d7f218e64b90", "Name": "Demo Member" }, "CreatedOn": "2026-12-20T08:00:00Z", "ModifiedOn": "2026-12-20T08:00:00Z" }
+  ]
+}
