@@ -1,6 +1,6 @@
 # FitBloodSphere data architecture
 
-**Status (29 December 2026):** dedicated FitBloodSphere Supabase project `ikopvnlbelkflwmrbddj` is provisioned in `ap-south-1`; the core schema, workout/nutrition RPCs and saved-recipe RPC are applied. All ten tables have RLS enabled. Frontend Auth and data compatibility code now covers workouts, nutrition, progress and personal recipes. Personal-recipe import is explicit, stable-ID-based, and retains browser storage. Deployed-browser Auth, two-user isolation and real-account CRUD tests remain outstanding. This is a connected prototype, not a verified production release.
+**Status (29 December 2026):** dedicated FitBloodSphere Supabase project `ikopvnlbelkflwmrbddj` is provisioned in `ap-south-1`; the core schema, workout/nutrition RPCs, saved-recipe RPC and account import RPC have been applied. All ten tables have RLS enabled. Frontend Auth and data compatibility code covers workouts, nutrition, progress and personal recipes. The Data & Backups page exports and previews versioned JSON backups, and the import RPC is designed to be idempotent. A transaction-scoped Supabase test passed for RLS isolation and repeated import; deployed-browser Auth and real-account CRUD tests remain outstanding. This is a connected prototype, not a verified production release.
 
 ## Product decision
 
@@ -16,6 +16,7 @@ Cross-device persistence is a baseline capability in established products: MyFit
 - Personal recipes load from `saved_recipes` with ordered ingredient and instruction rows. The browser's `fitbloodsphere.saved-recipes.v1` remains as a recovery copy; an explicit import action inserts missing stable IDs and verifies the cloud result without clearing local storage.
 - A recipe whose local copy has the same stable ID as a cloud record but different contents is flagged as a conflict. The import RPC returns the existing cloud record unchanged rather than overwriting it.
 - Checked-in mock JSON still contains a synthetic `Owner`; it is not a real Supabase Auth identity and must never be copied into `user_id`.
+- Account exports retain each record's database UUID separately from its legacy ID. Re-import into the same account checks both identifiers to avoid duplicating rows even when an older row's `legacy_id` was null.
 
 ## Target platform
 
@@ -51,7 +52,7 @@ The normalized workout tables replace the single JSON/text workout-log field in 
 
 ## Runtime integration boundary
 
-The core schema, `fitbloodsphere_atomic_writes` and `saved_recipe_sync` migrations in `supabase/migrations/` are deployed. `src/services/supabaseData.js` loads and saves saved recipes, ingredients and steps through the authenticated Supabase client. `src/pages/Recipes.jsx` loads account recipes across sessions and offers an explicit import for browser-only recipes. Import uses the local recipe ID as `legacy_id`; the database RPC is idempotent and does not overwrite an existing cloud recipe on an import retry. After upload, the page reloads the cloud records and compares content before reporting verification. Local browser storage is not cleared. Same-ID/different-content copies remain visible as conflicts for manual review. Before production, configure the Auth Site URL and redirect allowlist, set deployment environment variables, test Auth and CRUD with real test accounts, and verify user-to-user data isolation. Legacy workout, nutrition and progress record migration is still a separate task.
+The core schema, `fitbloodsphere_atomic_writes`, `saved_recipe_sync` and `legacy_data_import` migrations in `supabase/migrations/` are deployed. `src/services/supabaseData.js` exports account-owned data and calls `import_legacy_account_data` for workout, nutrition, progress and recipe restores. The Data & Backups page validates a versioned JSON envelope and displays a dry-run preview before allowing import. Import is atomic and uses the authenticated account ID for ownership; it never reads an owner ID from the file. Existing rows are skipped by stable legacy ID or, for same-account exports, by the original source UUID. Browser storage is not cleared, and imported source records are retained. Before production, configure the Auth Site URL and redirect allowlist, set deployment environment variables, test Auth and CRUD with real test accounts, and verify user-to-user data isolation.
 
 ## Operations and cost constraints
 

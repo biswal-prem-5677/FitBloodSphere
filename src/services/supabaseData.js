@@ -3,6 +3,7 @@ import { parseWorkoutLog, serializeWorkoutLog } from '../lib/trainingLog.js';
 import { parseMealIngredients, serializeMealIngredients } from '../lib/nutritionMath.js';
 import { mapPersonalRecipeToCloud } from '../lib/cloudDataMigration.js';
 import { mapCloudRecipeToPersonal } from '../lib/recipeSync.js';
+import { ACCOUNT_BACKUP_FORMAT, ACCOUNT_BACKUP_VERSION } from '../lib/cloudDataMigration.js';
 
 const TABLE_CONFIG = {
   workouts_c: {
@@ -69,6 +70,7 @@ function mapWorkoutRecord(row, exercises = []) {
 
   return {
     Id: row.id,
+    legacyId_c: row.legacy_id ?? null,
     Name: row.name,
     date_c: row.workout_date,
     duration_c: row.duration_minutes,
@@ -95,6 +97,7 @@ function mapNutritionRecord(row, ingredients = []) {
 
   return {
     Id: row.id,
+    legacyId_c: row.legacy_id ?? null,
     Name: row.name,
     logDate_c: row.log_date,
     mealType_c: row.meal_type,
@@ -113,6 +116,7 @@ function mapNutritionRecord(row, ingredients = []) {
 function mapProgressRecord(row) {
   return {
     Id: row.id,
+    legacyId_c: row.legacy_id ?? null,
     Name: row.name,
     entryDate_c: row.entry_date,
     weightKg_c: row.weight_kg == null ? null : Number(row.weight_kg),
@@ -433,10 +437,18 @@ async function saveNutritionRecord(record, id) {
 async function loadSavedRecipesFromCloud() {
   if (!supabase) return failure('Supabase is not configured.');
   try {
-    const { data: recipes, error: recipeError } = await supabase
-      .from('saved_recipes').select('*').order('updated_at', { ascending: false });
-    if (recipeError) return failure(recipeError);
-    if (!recipes?.length) return { success: true, data: [], messages: [] };
+    const recipes = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await supabase
+        .from('saved_recipes')
+        .select('*')
+        .order('updated_at', { ascending: false })
+        .range(offset, offset + 499);
+      if (error) return failure(error);
+      recipes.push(...(data ?? []));
+      if ((data ?? []).length < 500) break;
+    }
+    if (!recipes.length) return { success: true, data: [], messages: [] };
 
     const recipeIds = recipes.map((recipe) => recipe.id);
     const [ingredientResult, stepResult] = await Promise.all([
@@ -523,6 +535,84 @@ export const savedRecipeRepository = {
   save: saveSavedRecipeRecord,
   remove: deleteSavedRecipeRecord,
 };
+
+async function fetchAllAccountRows(tableName) {
+  const records = [];
+  for (let page = 1; ; page += 1) {
+    const result = await new SupabaseTableQuery(tableName).page(page, 500).fetch();
+    if (!result.success) return result;
+    records.push(...(result.data ?? []));
+    if ((result.data ?? []).length < 500) break;
+  }
+  return { success: true, data: records, messages: [] };
+}
+
+async function exportAccountData() {
+  if (!supabase) return failure('Supabase is not configured.');
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) return failure(userError ?? new Error('Sign in to export your account data.'));
+
+    const [workouts, nutritionEntries, progressEntries, personalRecipes] = await Promise.all([
+      fetchAllAccountRows('workouts_c'),
+      fetchAllAccountRows('nutrition_logs_c'),
+      fetchAllAccountRows('progress_entries_c'),
+      loadSavedRecipesFromCloud(),
+    ]);
+    for (const result of [workouts, nutritionEntries, progressEntries, personalRecipes]) {
+      if (!result.success) return result;
+    }
+
+    const stripOwner = (record) => {
+      const { Owner, ...portable } = record;
+      return portable;
+    };
+    return {
+      success: true,
+      messages: [],
+      data: {
+        format: ACCOUNT_BACKUP_FORMAT,
+        version: ACCOUNT_BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+        sourceAccountId: userData.user.id,
+        workouts: workouts.data.map(stripOwner),
+        nutritionEntries: nutritionEntries.data.map(stripOwner),
+        progressEntries: progressEntries.data.map(stripOwner),
+        personalRecipes: personalRecipes.data,
+      },
+    };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+async function importAccountData(prepared) {
+  if (!supabase) return failure('Supabase is not configured.');
+  if (!prepared || typeof prepared !== 'object') return failure('Prepared backup data is missing.');
+  if (prepared.errors?.length) return failure('Resolve every validation error before importing this backup.');
+  const sections = ['workouts', 'nutritionEntries', 'progressEntries', 'personalRecipes'];
+  if (sections.some((key) => !Array.isArray(prepared[key]))) {
+    return failure('Prepared backup sections are incomplete.');
+  }
+  try {
+    const { data, error } = await supabase.rpc('import_legacy_account_data', {
+      p_workouts: prepared.workouts,
+      p_nutrition_entries: prepared.nutritionEntries,
+      p_progress_entries: prepared.progressEntries,
+      p_personal_recipes: prepared.personalRecipes,
+    });
+    if (error) return failure(error);
+    return { success: true, data, messages: [] };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export const accountDataRepository = {
+  export: exportAccountData,
+  import: importAccountData,
+};
+
 
 export function createSupabaseTable(tableName) {
   return new SupabaseTableQuery(tableName);

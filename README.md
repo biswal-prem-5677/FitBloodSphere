@@ -24,6 +24,7 @@ FitBloodSphere is a fitness tracking web app prototype for planning workouts, re
 - Recipe sync loads personal recipes from the authenticated Supabase account. A deliberate import action transfers missing browser recipes using stable legacy IDs, verifies the imported content, and keeps the original browser copy. Different local/cloud versions are reported as conflicts instead of being silently overwritten.
 - Cooked-yield calculator accepts the measured final batch weight and a plated portion weight, then estimates nutrition per 100 g cooked and for the measured portion.
 - Progress check-ins for body weight and body-fat entries, with a basic recorded-weight trend.
+- Account Data & Backups page with versioned JSON export, import preview, validation, stable-ID deduplication, transactional import for all four personal-data domains, and post-import inserted/skipped reconciliation.
 
 ## Known limitations and roadmap
 
@@ -94,7 +95,7 @@ The core schema, atomic workout/nutrition write functions and atomic saved-recip
 ## Project roadmap
 
 1. Run two-account RLS isolation tests, configure production authentication redirects and email delivery, and deploy the frontend with the Supabase environment variables.
-2. Implement safe migration of existing workout, nutrition and progress records with reconciliation and rollback.
+2. Verify account export/import in a deployed browser with real users; then migrate legacy workout, nutrition and progress exports with reconciliation and rollback.
 3. Improve progression analytics, personal records, and reusable routines.
 4. Expand the recipe library using properly licensed India-specific food composition data and validated household recipe measurements.
 5. Add a carefully evaluated coaching layer and optional integrations.
@@ -114,7 +115,7 @@ Reference: [ICMR–NIN Indian Food Composition Tables 2017 (official publication
 
 ## Automated checks
 
-Run `npm test` for training progression, nutrition calculations, recipe calculations, local recipe storage, cooked yield and Supabase data mapping; run `npm run build` for a production bundle. GitHub Actions runs both commands on pushes and pull requests to `main`.
+Run `npm test` for training progression, nutrition calculations, recipe calculations, local recipe storage, cooked yield, cloud data mapping and backup validation; run `npm run build` for a production bundle. Run `supabase/tests/rls_and_import.sql` against the dedicated project in a transaction (it rolls back all synthetic test rows). GitHub Actions runs both commands on pushes and pull requests to `main`.
 
 ## License
 

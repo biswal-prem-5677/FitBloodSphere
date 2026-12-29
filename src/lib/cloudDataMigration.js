@@ -53,8 +53,17 @@ function optionalBodyFat(value) {
 }
 
 function legacyId(record) {
-  const value = record?.Id ?? record?.id;
+  const value = record?.legacyId_c ?? record?.legacyId ?? record?.Id ?? record?.id;
   return value == null || value === '' ? null : String(value);
+}
+
+function sourceRecordId(record) {
+  const value = record?.cloudId ?? record?.source_id ?? record?.sourceId ?? record?.Id;
+  if (value == null || value === '') return null;
+  const id = String(value);
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+    ? id
+    : null;
 }
 
 function parseLegacyWorkoutExercises(value) {
@@ -106,6 +115,7 @@ export function mapLegacyWorkoutToCloud(record) {
   return {
     session: {
       legacy_id: legacyId(record),
+      source_id: sourceRecordId(record),
       name,
       workout_date: requiredDate(record.date_c, 'Workout date'),
       duration_minutes: duration,
@@ -143,6 +153,7 @@ export function mapLegacyNutritionToCloud(record) {
   return {
     entry: {
       legacy_id: legacyId(record),
+      source_id: sourceRecordId(record),
       name,
       log_date: requiredDate(record.logDate_c, 'Meal date'),
       meal_type: mealType,
@@ -176,6 +187,7 @@ export function mapLegacyProgressToCloud(record) {
   if (weight === null && bodyFat === null) throw new Error('A progress record needs weight or body-fat data.');
   return {
     legacy_id: legacyId(record),
+    source_id: sourceRecordId(record),
     name: cleanText(record.Name ?? record.name, 'Progress check-in') || 'Progress check-in',
     entry_date: requiredDate(record.entryDate_c, 'Progress date'),
     weight_kg: weight,

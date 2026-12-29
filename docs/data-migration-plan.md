@@ -1,6 +1,6 @@
 # FitBloodSphere account-data migration plan
 
-**Status (29 December 2026):** dedicated Supabase project and the core, workout/nutrition and saved-recipe migrations are deployed. Frontend Auth and cloud repositories now cover workouts, nutrition, progress and personal recipes; GitHub CI passes. The Recipes page includes an explicit, stable-ID-based local import with post-upload content verification. Browser copies are not deleted. Real Auth, deployed-browser CRUD and two-user isolation are not yet verified. Existing workout, nutrition and progress records have not been imported.
+**Status (29 December 2026):** dedicated Supabase project and the core, workout/nutrition, saved-recipe and legacy account import migrations are deployed. Frontend Auth and cloud repositories cover workouts, nutrition, progress and personal recipes. The Data & Backups page supports versioned JSON export, strict preview validation and one-transaction restore. The RLS/import test script has passed in the connected project inside a rollback transaction. Real Auth and deployed-browser CRUD tests remain outstanding. No real legacy account export has been imported.
 
 ## 1. Provisioning gate — complete
 
@@ -68,13 +68,17 @@ No old/demo data is dual-written or imported yet. Keep source exports intact unt
 
 ## 6. Remaining data migration
 
-- Export legacy workout, nutrition and progress records only from a real user's trusted data source after sign-in and explicit migration consent.
-- Run `prepareCloudMigration` for workouts, nutrition entries and progress check-ins; inspect all rejected rows before import.
-- Implement transaction-safe imports for workouts, meals and their children, preserving the source `legacy_id` and nutrient provenance.
-- Keep checked-in synthetic demo records out of real user accounts.
-- For recipes, review any same-ID/different-content conflicts manually; do not choose a winner automatically. Browser copies remain in place until the user reconciles them.
+- Each real user must first obtain an export from the trusted source that contains their existing records. No automatic read of the legacy SDK or synthetic demo JSON is attempted.
+- Use Data & Backups to inspect the backup and import it into the currently signed-in account. The file's source account ID and any owner fields are informational only; database ownership is always derived from `auth.uid()`.
+- Review inserted/skipped counts against source totals. Repeated imports are safe and do not overwrite already-present records.
+- Resolve any validation errors in the source export and retry only after reviewing the changed backup.
+- Keep checked-in synthetic demo records out of real user accounts. Keep the source backup until the user confirms reconciliation.
 
-## 7. Launch gates
+## 7. Security test and import verification
+
+Run `supabase/tests/rls_and_import.sql` against the dedicated FitBloodSphere project. It creates two synthetic Auth users, verifies row visibility and forged-owner/cross-owner child rejection across all ten user-owned tables, tests import idempotency (including same-account source UUID detection), checks anonymous RPC execution is blocked, and rolls the entire transaction back. This test was run successfully against the connected project on 29 December 2026.
+
+## 8. Launch gates
 
 Before inviting the first users:
 - two-user RLS isolation tests pass against the actual project;

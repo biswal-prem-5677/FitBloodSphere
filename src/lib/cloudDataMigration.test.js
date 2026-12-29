@@ -6,6 +6,9 @@ import {
   mapLegacyProgressToCloud,
   mapPersonalRecipeToCloud,
   prepareCloudMigration,
+  parseAccountBackup,
+  ACCOUNT_BACKUP_FORMAT,
+  ACCOUNT_BACKUP_VERSION,
 } from './cloudDataMigration.js';
 
 test('maps structured set-level workout logs without losing RPE', () => {
@@ -26,6 +29,29 @@ test('maps structured set-level workout logs without losing RPE', () => {
   assert.equal(result.exercises[0].sets[0].weight_kg, 40);
   assert.equal(result.exercises[0].sets[0].rpe, 8);
   assert.equal(result.exercises[0].sets[1].rpe, null);
+});
+
+test('keeps the source database UUID separate from a stable legacy ID for repeat backup imports', () => {
+  const sourceId = '20000000-0000-4000-8000-000000000001';
+  const result = mapLegacyWorkoutToCloud({
+    Id: sourceId,
+    legacyId_c: 'original-workout-key',
+    Name: 'Workout from a backup',
+    date_c: '2026-12-29',
+    exerciseLog_c: '',
+  });
+  assert.equal(result.session.legacy_id, 'original-workout-key');
+  assert.equal(result.session.source_id, sourceId);
+
+  const nativeRecord = mapLegacyWorkoutToCloud({
+    Id: sourceId,
+    legacyId_c: null,
+    Name: 'Native workout',
+    date_c: '2026-12-29',
+    exerciseLog_c: '',
+  });
+  assert.equal(nativeRecord.session.legacy_id, sourceId);
+  assert.equal(nativeRecord.session.source_id, sourceId);
 });
 
 test('converts older pipe-separated workout logs to normalized sets', () => {
@@ -120,12 +146,60 @@ test('maps a personal recipe and retains ingredient and instruction snapshots', 
 test('migration preparation isolates bad rows and returns a reviewable error list', () => {
   const result = prepareCloudMigration({
     workouts: [
-      { Name: 'Good', date_c: '2026-12-29', exerciseLog_c: '' },
-      { Name: '', date_c: '2026-12-29' },
+      { Id: 'workout-good', Name: 'Good', date_c: '2026-12-29', exerciseLog_c: '' },
+      { Id: 'workout-bad', Name: '', date_c: '2026-12-29' },
     ],
     progressEntries: [{ entryDate_c: '2026-12-29' }],
   });
   assert.equal(result.workouts.length, 1);
   assert.equal(result.errors.length, 2);
   assert.deepEqual(result.errors.map((item) => item.type), ['workouts', 'progressEntries']);
+});
+
+test('requires stable IDs and rejects duplicates within one import section', () => {
+  const result = prepareCloudMigration({
+    workouts: [
+      { Id: 'same-id', Name: 'First', date_c: '2026-12-29', exerciseLog_c: '' },
+      { Id: 'same-id', Name: 'Second', date_c: '2026-12-29', exerciseLog_c: '' },
+      { Name: 'No ID', date_c: '2026-12-29', exerciseLog_c: '' },
+    ],
+  });
+  assert.equal(result.workouts.length, 1);
+  assert.equal(result.errors.length, 2);
+  assert.match(result.errors[0].message, /Duplicate legacy ID/);
+  assert.match(result.errors[1].message, /stable record ID/);
+});
+
+test('parses a versioned FitBloodSphere account backup and defaults optional sections', () => {
+  const parsed = parseAccountBackup({
+    format: ACCOUNT_BACKUP_FORMAT,
+    version: ACCOUNT_BACKUP_VERSION,
+    exportedAt: '2026-12-29T10:00:00Z',
+    sourceAccountId: 'source-user-id',
+    workouts: [{ Id: 'workout-1' }],
+  });
+  assert.equal(parsed.workouts.length, 1);
+  assert.deepEqual(parsed.nutritionEntries, []);
+  assert.deepEqual(parsed.progressEntries, []);
+  assert.deepEqual(parsed.personalRecipes, []);
+  assert.equal(parsed.sourceAccountId, 'source-user-id');
+});
+
+test('rejects unknown backup format, unsupported versions and malformed sections', () => {
+  assert.throws(() => parseAccountBackup('{broken'), /valid JSON/);
+  assert.throws(() => parseAccountBackup({ format: 'other', version: 1 }), /not a FitBloodSphere/);
+  assert.throws(() => parseAccountBackup({ format: ACCOUNT_BACKUP_FORMAT, version: 999 }), /not supported/);
+  assert.throws(() => parseAccountBackup({
+    format: ACCOUNT_BACKUP_FORMAT,
+    version: ACCOUNT_BACKUP_VERSION,
+    workouts: {},
+  }), /must be an array/);
+});
+
+test('rejects account backup sections beyond the safe import batch limit', () => {
+  assert.throws(() => parseAccountBackup({
+    format: ACCOUNT_BACKUP_FORMAT,
+    version: ACCOUNT_BACKUP_VERSION,
+    workouts: Array.from({ length: 501 }, (_, i) => ({ Id: String(i) })),
+  }), /exceeds 500 records/);
 });
