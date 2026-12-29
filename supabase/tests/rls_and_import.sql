@@ -132,7 +132,7 @@ begin
     or (v_source_retry->'personalRecipes'->>'skipped')::integer <> 1 then
     raise exception 'Same-account backup import duplicated existing rows: %', v_source_retry;
   end if;
-end $;
+end $$;
 
 -- Forged owner values and cross-owner child links must be rejected.
 do $$
