@@ -12,7 +12,8 @@ FitBloodSphere is a fitness tracking web app prototype for planning workouts, re
 - Exercise-by-exercise workout editor with **individual set rows** for reps, load (kg), and optional RPE (1–10).
 - Backward-compatible reader for older pipe-separated workout logs, with new saves written as structured JSON in the existing workout log field.
 - Workout summaries for exercise count, sets, reps, estimated load volume, and top load.
-- Historical top-load comparison for exercise records (prototype analytics, based on currently available workout history).
+- Dedicated strength progression page with per-exercise load trends, completed-session history, cumulative volume, top-load records, and estimated 1RM comparisons.
+- Chronological personal-record detection that compares a session only against earlier sessions, with unit-tested calculations.
 - Adjustable rest timer on workout detail pages.
 - Exercise reference library with 25 movements, muscle group, equipment, level, and technique cues.
 - Manual nutrition journal with editable macro values and quick-add presets for common Indian meals.
@@ -84,6 +85,10 @@ Without valid Apper project configuration and an appropriate auth/data environme
 4. Build a sourced, portion-aware nutrition catalogue with regional foods.
 5. Add a carefully evaluated coaching layer and optional integrations.
 6. Complete functional, security, accessibility, and deployment testing before launch.
+
+## Automated checks
+
+Run `npm test` for the training-progression calculation tests and `npm run build` for a production bundle. GitHub Actions runs both commands on pushes and pull requests to `main`.
 
 ## License
 

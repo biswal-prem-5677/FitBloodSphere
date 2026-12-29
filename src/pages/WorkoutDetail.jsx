@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { sdk } from '@/services/sdk';
 import { useFetch } from '@/hooks/useFetch';
 import ApperIcon from '@/components/ApperIcon';
 import ExerciseSetEditor from '@/components/ExerciseSetEditor';
 import { parseWorkoutLog, serializeWorkoutLog, summarizeWorkoutLog, validateWorkoutLog } from '@/lib/trainingLog';
+import { getWorkoutProgressFlags, normalizeExerciseName } from '@/lib/exerciseProgression';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,7 +16,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from 'sonner';
 
 export const route = { path: '/workouts/:id', layout: 'owner', access: 'authenticated' };
-const FIELDS = ['Name', 'date_c', 'duration_c', 'focus_c', 'status_c', 'exerciseLog_c', 'notes_c'];
+const FIELDS = ['Name', 'date_c', 'duration_c', 'focus_c', 'status_c', 'exerciseLog_c', 'notes_c', 'CreatedOn'];
 
 export default function WorkoutDetail() {
   const { id } = useParams();
@@ -43,24 +44,10 @@ export default function WorkoutDetail() {
   const current = form ?? workout;
   const change = (key, value) => setForm((old) => ({ ...(old ?? workout), [key]: value }));
 
-  const previousBest = new Map();
-  (history ?? []).filter((record) => record.Id !== workout?.Id).forEach((record) => {
-    parseWorkoutLog(record.exerciseLog_c ?? '').forEach((exercise) => {
-      const topSet = exercise.sets.reduce((best, set) => Math.max(best, Number(set.weight) || 0), 0);
-      previousBest.set(exercise.name.toLowerCase(), Math.max(previousBest.get(exercise.name.toLowerCase()) ?? 0, topSet));
-    });
-  });
-
-  const recordComparisons = exercises.map((exercise) => {
-    const topSet = exercise.sets.reduce((best, set) => Math.max(best, Number(set.weight) || 0), 0);
-    const previous = previousBest.get(exercise.name.toLowerCase());
-    return {
-      name: exercise.name,
-      topSet,
-      previous,
-      isBest: topSet > 0 && (previous == null || topSet > previous),
-    };
-  });
+  const recordComparisons = useMemo(
+    () => getWorkoutProgressFlags(history ?? [], workout?.Id),
+    [history, workout?.Id]
+  );
 
   useEffect(() => {
     if (!restRunning) return undefined;
@@ -211,8 +198,8 @@ export default function WorkoutDetail() {
                   <div key={exercise.name + exerciseIndex} className="rounded-xl border border-border p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-semibold">{exercise.name}</h3>
-                      {recordComparisons[exerciseIndex]?.isBest && (
-                        <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">New top load</span>
+                      {(recordComparisons[normalizeExerciseName(exercise.name)]?.isLoadPersonalRecord || recordComparisons[normalizeExerciseName(exercise.name)]?.isEstimatedOneRepMaxPersonalRecord) && (
+                        <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">Personal record</span>
                       )}
                     </div>
                     <div className="mt-3 grid grid-cols-4 gap-2 text-xs font-semibold text-muted-foreground">
@@ -224,9 +211,9 @@ export default function WorkoutDetail() {
                       </div>
                     ))}
                     <p className="mt-3 text-xs text-muted-foreground">
-                      {recordComparisons[exerciseIndex]?.previous == null
-                        ? 'First recorded load for this exercise.'
-                        : `Previous best top load: ${recordComparisons[exerciseIndex].previous} kg`}
+                      {recordComparisons[normalizeExerciseName(exercise.name)]?.priorBestTopLoad == null
+                        ? 'No earlier loaded session; this is the baseline.'
+                        : `Previous best top load: ${recordComparisons[normalizeExerciseName(exercise.name)].priorBestTopLoad} kg`}
                     </p>
                   </div>
                 )) : (
