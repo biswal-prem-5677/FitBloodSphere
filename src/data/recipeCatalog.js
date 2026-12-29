@@ -6,7 +6,7 @@ export const RECIPE_CATALOG = [
     mealType: 'Lunch',
     category: 'Rice bowls',
     description: 'A quick, cooling rice bowl inspired by the rice-and-water tradition of pakhala. This is a simplified curd version, not a claim to reproduce every household recipe.',
-    prepMinutes: 10,
+    prepTimeLabel: '10 min',
     method: 'No-cook assembly',
     defaultServings: 2,
     ingredients: [
@@ -28,7 +28,7 @@ export const RECIPE_CATALOG = [
     mealType: 'Lunch',
     category: 'Rice bowls',
     description: 'A simple serving template using cooked rice and cooked lentils. Adjust the dal consistency and seasoning to your home recipe.',
-    prepMinutes: 10,
+    prepTimeLabel: '10 min',
     method: 'Assemble cooked ingredients',
     defaultServings: 2,
     ingredients: [
@@ -50,7 +50,7 @@ export const RECIPE_CATALOG = [
     mealType: 'Snack',
     category: 'Pulses & salads',
     description: 'A protein-containing bowl built from cooked mung beans, tomato, curd and a small peanut topping.',
-    prepMinutes: 10,
+    prepTimeLabel: '10 min',
     method: 'No-cook assembly',
     defaultServings: 2,
     ingredients: [
@@ -73,7 +73,7 @@ export const RECIPE_CATALOG = [
     mealType: 'Dinner',
     category: 'Roti & dal',
     description: 'A simple home-style plate. Flour is measured dry before mixing; dal is measured cooked.',
-    prepMinutes: 25,
+    prepTimeLabel: '25 min',
     method: 'Knead, roll and dry-cook',
     defaultServings: 2,
     ingredients: [
@@ -96,7 +96,7 @@ export const RECIPE_CATALOG = [
     mealType: 'Breakfast',
     category: 'Breakfast',
     description: 'A no-cook breakfast bowl with oats, banana, plain curd and peanuts.',
-    prepMinutes: 5,
+    prepTimeLabel: '5 min',
     method: 'No-cook assembly',
     defaultServings: 2,
     ingredients: [
@@ -119,7 +119,7 @@ export const RECIPE_CATALOG = [
     mealType: 'Breakfast',
     category: 'Breakfast',
     description: 'A seasonal bowl using mango, oats and plain curd. Mango quantity means edible flesh, not whole-fruit weight.',
-    prepMinutes: 5,
+    prepTimeLabel: '5 min',
     method: 'No-cook assembly',
     defaultServings: 2,
     ingredients: [
@@ -142,7 +142,7 @@ export const RECIPE_CATALOG = [
     mealType: 'Lunch',
     category: 'Pulses & rice',
     description: 'A batch-friendly chickpea and rice bowl. Chickpeas are measured dry before soaking and cooking.',
-    prepMinutes: 45 plus soaking,
+    prepTimeLabel: '45 min + soaking',
     method: 'Soak, pressure-cook and assemble',
     defaultServings: 2,
     ingredients: [
