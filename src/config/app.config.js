@@ -3,7 +3,7 @@ export const APP_CONFIG = {
   tagline: 'Train with intention. Progress with purpose.',
   emoji: '◉',
   icon: 'Activity',
-  defaultTheme: 'dark',
+  defaultTheme: 'light',
   defaultLoginRoute: '/login',
 };
 
