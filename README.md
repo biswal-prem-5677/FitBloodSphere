@@ -16,7 +16,8 @@ FitBloodSphere is a fitness tracking web app prototype for planning workouts, re
 - Chronological personal-record detection that compares a session only against earlier sessions, with unit-tested calculations.
 - Adjustable rest timer on workout detail pages.
 - Exercise reference library with 25 movements, muscle group, equipment, level, and technique cues.
-- Manual nutrition journal with editable macro values and quick-add presets for common Indian meals.
+- Nutrition journal with manual entries plus an ingredient-based meal builder, editable gram quantities, calculated energy/macros/fibre, and per-meal ingredient snapshots.
+- Starter food catalogue with generic USDA FoodData Central reference values and per-item provenance.
 - Progress check-ins for body weight and body-fat entries, with a basic recorded-weight trend.
 
 ## Known limitations and roadmap
@@ -26,7 +27,7 @@ The following are not implemented or production-verified:
 - Live database, durable persistence, and backend-enforced per-user row-level access.
 - Normalized workout, exercise, and set tables; the current per-set data is stored as structured JSON in the existing workout log field.
 - Background rest notifications, live session mode, saved reusable plans, and advanced progressive-overload recommendations.
-- Verified food database, precise portion-aware nutrient lookup, complete Indian regional food coverage, barcode/photo/voice meal logging, and micronutrient tracking. Meal quick-add values are illustrative estimates and must be edited to match actual portions and recipes.
+- Comprehensive India-specific food coverage, recipe-specific cooked-yield factors, branded barcode lookup, photo/voice meal logging, and micronutrient tracking. The starter catalogue uses generic USDA reference foods; Indian varieties, brands, portions and recipes can differ.
 - AI coaching, adaptive programming, multilingual coaching, and wearable integrations.
 - Production security review, accessibility review, automated tests, and production deployment checks.
 
@@ -74,7 +75,8 @@ Without valid Apper project configuration and an appropriate auth/data environme
 - The checked-in JSON records are synthetic prototype data for development and preview use only.
 - Mock policies are not a substitute for backend-enforced row-level security.
 - Do not connect real user data or use the prototype for health, medical, or clinical decisions.
-- Nutrition values are manually entered; quick-add preset values are illustrative estimates, not verified food-database values or dietary advice.
+- USDA FoodData Central reference nutrient values are public-domain CC0 data; the starter catalogue lists source records and uses per-100 g values. Generic reference samples are not guaranteed to match Indian varieties or recipes. The older Indian meal quick-add presets remain illustrative estimates.
+- Ingredient-based meals store a snapshot of food values, sources and gram quantities inside `ingredients_c` alongside calculated totals. This is a prototype storage shape; normalize into meal and meal-ingredient tables before production scale.
 - Workout volume is estimated as reps × load for each set. Bodyweight and cardio entries logged at 0 kg are not comparable to loaded strength volume.
 
 ## Project roadmap
@@ -85,6 +87,12 @@ Without valid Apper project configuration and an appropriate auth/data environme
 4. Build a sourced, portion-aware nutrition catalogue with regional foods.
 5. Add a carefully evaluated coaching layer and optional integrations.
 6. Complete functional, security, accessibility, and deployment testing before launch.
+
+## Nutrition data provenance
+
+The starter ingredient references are based on USDA FoodData Central SR Legacy and Foundation Foods records. USDA states that FoodData Central data are public domain and released under CC0 1.0; the app attributes FoodData Central and stores the relevant SR Legacy NDB record identifiers. This generic reference set is not a complete Indian food composition database and should not be treated as exact for local cultivars, cooking methods, brands or recipes.
+
+Reference: [USDA FoodData Central API guide and data licensing](https://fdc.nal.usda.gov/api-guide/).
 
 ## Automated checks
 
