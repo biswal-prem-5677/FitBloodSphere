@@ -6,6 +6,9 @@ const MEAL_TYPES = new Set(['Breakfast', 'Lunch', 'Dinner', 'Snack']);
 const FOCI = new Set(['Strength', 'Cardio', 'Mobility', 'Full body', 'Recovery']);
 const STATUSES = new Set(['Planned', 'Completed', 'Skipped']);
 const NUTRIENTS = ['calories', 'protein', 'carbs', 'fat', 'fiber'];
+export const ACCOUNT_BACKUP_FORMAT = 'fitbloodsphere-account-backup';
+export const ACCOUNT_BACKUP_VERSION = 1;
+const MAX_IMPORT_RECORDS_PER_SECTION = 500;
 
 function cleanText(value, fallback = '') {
   return String(value ?? fallback).trim();
@@ -199,9 +202,12 @@ export function mapLegacyProgressToCloud(record) {
 export function mapPersonalRecipeToCloud(recipe) {
   const validationError = validatePersonalRecipe(recipe);
   if (validationError) throw new Error(validationError);
+  const id = legacyId(recipe);
+  if (!id) throw new Error('Every personal recipe requires a stable ID for import.');
   return {
     recipe: {
-      legacy_id: String(recipe.id),
+      legacy_id: id,
+      source_id: sourceRecordId(recipe),
       name: cleanText(recipe.name),
       region: cleanText(recipe.region, 'My recipes') || 'My recipes',
       meal_type: recipe.mealType,
@@ -231,6 +237,41 @@ export function mapPersonalRecipeToCloud(recipe) {
   };
 }
 
+export function parseAccountBackup(input) {
+  let backup;
+  try {
+    backup = typeof input === 'string' ? JSON.parse(input) : input;
+  } catch {
+    throw new Error('This file is not valid JSON.');
+  }
+  if (!backup || typeof backup !== 'object' || Array.isArray(backup)) {
+    throw new Error('The backup file must contain a JSON object.');
+  }
+  if (backup.format !== ACCOUNT_BACKUP_FORMAT) {
+    throw new Error('This file is not a FitBloodSphere account backup.');
+  }
+  if (backup.version !== ACCOUNT_BACKUP_VERSION) {
+    throw new Error('This backup version is not supported by this app.');
+  }
+
+  const sections = ['workouts', 'nutritionEntries', 'progressEntries', 'personalRecipes'];
+  const parsed = {
+    format: ACCOUNT_BACKUP_FORMAT,
+    version: ACCOUNT_BACKUP_VERSION,
+    exportedAt: cleanText(backup.exportedAt),
+    sourceAccountId: cleanText(backup.sourceAccountId),
+  };
+  for (const section of sections) {
+    const value = backup[section] ?? [];
+    if (!Array.isArray(value)) throw new Error(`Backup section "${section}" must be an array.`);
+    if (value.length > MAX_IMPORT_RECORDS_PER_SECTION) {
+      throw new Error(`Backup section "${section}" exceeds ${MAX_IMPORT_RECORDS_PER_SECTION} records. Split the backup into smaller files.`);
+    }
+    parsed[section] = value;
+  }
+  return parsed;
+}
+
 export function prepareCloudMigration({
   workouts = [],
   nutritionEntries = [],
@@ -255,14 +296,29 @@ export function prepareCloudMigration({
       prepared.errors.push({ type, index: null, legacyId: null, message: 'Expected an array of records.' });
       continue;
     }
+    if (rows.length > MAX_IMPORT_RECORDS_PER_SECTION) {
+      prepared.errors.push({
+        type,
+        index: null,
+        legacyId: null,
+        message: `At most ${MAX_IMPORT_RECORDS_PER_SECTION} records can be imported per section.`,
+      });
+      continue;
+    }
+    const seenIds = new Set();
     rows.forEach((row, index) => {
+      const id = legacyId(row);
       try {
-        prepared[type].push(mapper(row));
+        if (!id || !id.trim()) throw new Error('A stable record ID is required for safe, repeatable import.');
+        if (seenIds.has(id)) throw new Error(`Duplicate legacy ID "${id}" appears more than once in this section.`);
+        const mapped = mapper(row);
+        seenIds.add(id);
+        prepared[type].push(mapped);
       } catch (error) {
         prepared.errors.push({
           type,
           index,
-          legacyId: legacyId(row),
+          legacyId: id,
           message: error instanceof Error ? error.message : 'Unknown migration error.',
         });
       }
