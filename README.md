@@ -2,7 +2,7 @@
 
 FitBloodSphere is a fitness tracking web app prototype for planning workouts, recording set-level training data, logging nutrition, and reviewing personal progress.
 
-> **Project status:** early-stage prototype. The Apper-hosted version still uses mock data. A production database, durable user data, and full end-to-end security verification are not connected yet.
+> **Project status:** early-stage prototype. A dedicated Supabase project for FitBloodSphere now exists in the India region and its 10-table account-owned schema is applied. The checked-in frontend still runs on the Apper MemoryAdapter and browser-local personal recipes, so the app does **not** yet use that database for live account data. The messaging/memory Supabase project named `heartsync` is separate and was not modified.
 
 ## Current features
 
@@ -28,7 +28,7 @@ FitBloodSphere is a fitness tracking web app prototype for planning workouts, re
 
 The following are not implemented or production-verified:
 
-- Live database, durable persistence, and backend-enforced per-user row-level access.
+- Live frontend integration with the dedicated FitBloodSphere database, durable account-linked persistence, and end-to-end per-user isolation tests. The Supabase schema and RLS policies are deployed, but the existing app runtime is not yet connected to them.
 - Normalized workout, exercise, and set tables; the current per-set data is stored as structured JSON in the existing workout log field.
 - Background rest notifications, live session mode, saved reusable plans, and advanced progressive-overload recommendations.
 - Comprehensive India-specific food coverage, validated recipe-specific nutrient-retention factors, a large verified branded food catalogue, barcode/photo/voice meal logging, and micronutrient tracking. Current regional-inspired recipes are editable templates built from a small generic USDA reference catalogue; they are not canonical recipes or a complete Indian food database.
@@ -48,7 +48,7 @@ The primary visual system is **Amber Sunset**: deep cocoa brown (`#7C2D12`), bur
 - Tailwind CSS
 - Apper SDK integration for the hosted app runtime and data layer
 
-The hosted project relies on Apper platform configuration. This repository is a source snapshot; it is not a standalone production deployment.
+The current hosted/runtime snapshot still relies on Apper platform configuration. A dedicated Supabase backend has been provisioned and its schema deployed, but the frontend authentication and data repository have not yet been cut over. This repository is not a standalone production deployment.
 
 ## Local setup
 
@@ -87,11 +87,11 @@ Without valid Apper project configuration and an appropriate auth/data environme
 
 ## Account data architecture (prepared, not yet connected)
 
-The target per-user Postgres schema and RLS policies are in `supabase/migrations/202612290001_fitbloodsphere_core.sql`. Pure legacy-data conversion functions and tests are in `src/lib/cloudDataMigration.js`. See [data architecture](docs/data-architecture.md) and the [migration plan](docs/data-migration-plan.md). These are preparation only: the checked-in runtime still uses the Apper MemoryAdapter and browser-local personal recipe storage. No FitBloodSphere Supabase project is connected and no cloud sync is active. The existing `heartsync` Supabase project is a separate app and must not be reused.
+The per-user Postgres schema and RLS policies are in `supabase/migrations/202612290001_fitbloodsphere_core.sql` and are applied to the dedicated Supabase project `ikopvnlbelkflwmrbddj` in `ap-south-1`. Pure legacy-data conversion functions and tests are in `src/lib/cloudDataMigration.js`. See [data architecture](docs/data-architecture.md) and the [migration plan](docs/data-migration-plan.md). The checked-in runtime still uses the Apper MemoryAdapter and browser-local personal recipe storage, so cloud sync is not active until frontend integration and end-to-end tests are complete. The existing `heartsync` Supabase project is a separate app and was not reused.
 
 ## Project roadmap
 
-1. Connect a real database and establish verified authentication, ownership, and row-level security.
+1. Integrate the provisioned Supabase project with the frontend Auth flow and data repository; verify two-user isolation end to end.
 2. Normalize workout sessions, exercises, and sets into separate records once the backend schema is approved.
 3. Improve progression analytics, personal records, and reusable routines.
 4. Expand the recipe library using properly licensed India-specific food composition data and validated household recipe measurements.

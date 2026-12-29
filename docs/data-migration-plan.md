@@ -2,17 +2,19 @@
 
 **Status:** conversion layer is implemented and unit-tested; no remote schema has been applied and no existing user data has been moved.
 
-## 1. Provisioning gate
+## 1. Provisioning gate — complete
 
-- Create a new Supabase project named for FitBloodSphere in the organization explicitly selected by the project owner.
-- Keep it separate from the existing `heartsync` project and its messaging/memory tables.
-- Use the India region (`ap-south-1`) unless there is a concrete data-residency or latency reason not to.
+- Created the dedicated Supabase project `fitbloodsphere` (ref `ikopvnlbelkflwmrbddj`) in the selected organization.
+- Region: India (`ap-south-1`). Project status: `ACTIVE_HEALTHY`.
+- Project creation quote: $0/month.
+- Kept it separate from the existing `heartsync` project and its messaging/memory tables; that project was not modified.
+- Project URL: `https://ikopvnlbelkflwmrbddj.supabase.co`.
 - Configure Auth email verification, password reset, allowed redirect URLs and application origins.
 - Store only the project URL and publishable key in the frontend environment. Never put database passwords, secret keys or service-role keys in browser variables.
 
-## 2. Apply and verify schema
+## 2. Apply and verify schema — applied
 
-Apply `supabase/migrations/202612290001_fitbloodsphere_core.sql` to the dedicated empty project. Then verify:
+Migration `fitbloodsphere_core` was applied successfully on 29 December 2026. The project reports all ten tables with RLS enabled. Read-only privilege checks confirmed that `anon` has no SELECT or INSERT table privileges and that `authenticated` has SELECT grants. Supabase's security checks completed with no security findings; the only current notices are unused indexes on empty tables. The remaining checks are:
 - all ten tables exist;
 - RLS is enabled on all ten;
 - authenticated CRUD policies exist for each user-owned table;
@@ -20,7 +22,7 @@ Apply `supabase/migrations/202612290001_fitbloodsphere_core.sql` to the dedicate
 - child-to-parent composite foreign keys prevent cross-user references;
 - anonymous access has no table grants.
 
-Run Supabase security/performance checks and add integration tests using two Auth users. User A must never read or mutate User B's profiles, workouts, meal logs, recipes or progress entries. Include forged parent ids and mismatched `user_id` values in negative tests.
+Run/retain Supabase security/performance checks and add integration tests using two Auth users. These two-user negative tests have **not** been run yet. User A must never read or mutate User B's profiles, workouts, meal logs, recipes or progress entries. Include forged parent ids and mismatched `user_id` values in negative tests.
 
 ## 3. Prepare a read-only migration dry run
 

@@ -1,6 +1,6 @@
 # FitBloodSphere data architecture
 
-**Status (29 December 2026):** schema and migration tooling prepared in source control. No FitBloodSphere cloud project is connected and no user data has been migrated. This document describes the target architecture, not an assertion that cloud persistence is live.
+**Status (29 December 2026):** dedicated FitBloodSphere Supabase project `ikopvnlbelkflwmrbddj` is provisioned in `ap-south-1`; migration `fitbloodsphere_core` is applied. All ten tables have RLS enabled. Anonymous SELECT/INSERT table privileges are absent, and the Supabase security check reported no security findings. Frontend auth/data integration and all user-data migration remain incomplete. This document records deployed schema state, not a claim that live app sync is active.
 
 ## Product decision
 
@@ -16,7 +16,7 @@ Cross-device persistence is a baseline capability in established products: MyFit
 
 ## Target platform
 
-Use a dedicated Supabase project for FitBloodSphere (Postgres + Supabase Auth + RLS). Do not reuse the connected `heartsync` project: its current schema contains messaging, memories and usage records for a different app.
+Use the dedicated Supabase project for FitBloodSphere (Postgres + Supabase Auth + RLS), ref `ikopvnlbelkflwmrbddj`, region `ap-south-1`, URL `https://ikopvnlbelkflwmrbddj.supabase.co`. Its core migration has been applied and the project is healthy. Do not reuse the connected `heartsync` project: its schema contains messaging, memories and usage records for a different app.
 
 The browser may use a Supabase publishable key with the user's Auth session. It must never contain a Supabase secret/service-role key. Every user-owned table has a `user_id` FK to `auth.users`, a default of `auth.uid()`, and database policies for each CRUD operation. Parent-child ownership is also enforced through composite foreign keys containing both the parent id and `user_id`.
 
@@ -48,7 +48,7 @@ The normalized workout tables replace the single JSON/text workout-log field in 
 
 ## Runtime integration boundary
 
-The migration in `supabase/migrations/` and pure mapping functions in `src/lib/cloudDataMigration.js` are groundwork. They are deliberately not wired into the current SDK/auth flow yet. The app still needs a dedicated project, publishable key, Auth redirect configuration, an integration test account, and a reviewed cutover of `sdk.session` plus the `sdk.table(...)` callers. Do not flip the app to a cloud mode until those are complete.
+The migration in `supabase/migrations/` is deployed and pure mapping functions in `src/lib/cloudDataMigration.js` are unit-tested. They are deliberately not wired into the current SDK/auth flow yet. The app still needs a Supabase JS client integration, Auth redirect configuration, an integration test account, deployment environment variables, and a reviewed cutover of `sdk.session` plus the `sdk.table(...)` callers. Do not switch the app to cloud mode until those are complete.
 
 ## Operations and cost constraints
 
