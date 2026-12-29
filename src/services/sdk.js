@@ -145,7 +145,7 @@ const session = {
     if (!supabase) return authUnavailable();
     if (tokenHash || token) {
       const { error: verifyError } = await supabase.auth.verifyOtp({
-        token_hash: tokenHash ?? token,
+        token_hash: tokenHash || token,
         type: 'recovery',
       });
       if (verifyError) return { ok: false, error: verifyError };

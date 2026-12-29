@@ -113,7 +113,6 @@ export default function AuthPage({ mode }) {
             Authentication service is unreachable. This may be due to a network issue or CORS configuration.
           </p>
           {error && <p className="text-sm text-destructive">{error}</p>}
-        {notice && <p role="status" className="rounded-lg border border-success/30 bg-success/5 p-3 text-sm text-success">{notice}</p>}
           <Button variant="outline" onClick={handleRetry} disabled={loading} className="w-full">
             {loading ? 'Retrying…' : 'Retry'}
           </Button>
@@ -199,6 +198,7 @@ export default function AuthPage({ mode }) {
           </div>
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}
+        {notice && <p role="status" className="rounded-lg border border-success/30 bg-success/5 p-3 text-sm text-success">{notice}</p>}
         <div className="pt-2">
           <Button type="submit" disabled={loading} className="w-full h-9">
             {loading ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
