@@ -4,6 +4,7 @@ import { RECIPE_CATALOG, RECIPE_DATA_NOTE } from '../data/recipeCatalog.js';
 import {
   buildRecipeIngredients,
   calculateRecipe,
+  calculateCookedYieldNutrition,
   validateRecipeCatalog,
 } from './recipeMath.js';
 
@@ -55,4 +56,44 @@ test('rejects invalid serving counts and unknown food references', () => {
 test('catalogue discloses that starter recipes are editable estimates', () => {
   assert.match(RECIPE_DATA_NOTE, /editable starting templates/i);
   assert.match(RECIPE_DATA_NOTE, /oil, ghee/i);
+});
+
+test('calculates nutrition density from the measured cooked batch weight', () => {
+  const rice = buildRecipeIngredients(RECIPE_CATALOG[0]);
+  const batch = rice.map((item) => ({ ...item, grams: item.grams * 2 }));
+  const result = calculateCookedYieldNutrition(batch, 600, 150);
+
+  assert.equal(result.cookedYieldGrams, 600);
+  assert.equal(result.portionGrams, 150);
+  assert.equal(result.per100g.calories, Math.round((result.batchTotals.calories / 6) * 10) / 10);
+  assert.equal(result.portionTotals.calories, Math.round((result.batchTotals.calories / 4) * 10) / 10);
+  assert.equal(result.estimatedPortionsInBatch, 4);
+  assert.equal(result.assumptions.length, 4);
+});
+
+test('rejects zero yield, invalid portion weights and portions larger than the batch', () => {
+  const ingredients = buildRecipeIngredients(RECIPE_CATALOG[0]);
+  assert.throws(() => calculateCookedYieldNutrition(ingredients, 0, 50), /cooked batch weight/i);
+  assert.throws(() => calculateCookedYieldNutrition(ingredients, 500, 0), /portion must be greater/i);
+  assert.throws(() => calculateCookedYieldNutrition(ingredients, 500, 501), /portion must be greater/i);
+});
+
+test('supports saved custom ingredient nutrition snapshots without requiring a catalogue ID', () => {
+  const personalRecipe = {
+    id: 'my-dal',
+    name: 'My dal',
+    ingredients: [{
+      foodId: 'custom',
+      name: 'Homemade dal mix',
+      grams: 120,
+      per100: { calories: 140, protein: 8, carbs: 18, fat: 3, fiber: 5 },
+      source: 'User-entered recipe estimate',
+      sourceRecord: '',
+    }],
+  };
+  const [ingredient] = buildRecipeIngredients(personalRecipe);
+  assert.equal(ingredient.name, 'Homemade dal mix');
+  assert.equal(ingredient.grams, 120);
+  assert.equal(ingredient.per100.calories, 140);
+  assert.equal(ingredient.source, 'User-entered recipe estimate');
 });
