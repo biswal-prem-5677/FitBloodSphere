@@ -77,10 +77,11 @@ export default function Nutrition() {
     const usingIngredients = mode === 'ingredients';
     const validationError = usingIngredients ? validateMealIngredients(ingredients) : null;
     if (validationError) return toast.error(validationError);
-    const numericFields = ['calories_c', 'protein_c', 'carbs_c', 'fats_c', 'fiber_c'];
-    const manualInvalid = !usingIngredients && numericFields.some((key) => (
-      form[key] === '' || !Number.isFinite(Number(form[key])) || Number(form[key]) < 0
-    ));
+    const requiredFields = ['calories_c', 'protein_c', 'carbs_c', 'fats_c'];
+    const manualInvalid = !usingIngredients && (
+      requiredFields.some((key) => form[key] === '' || !Number.isFinite(Number(form[key])) || Number(form[key]) < 0)
+      || (form.fiber_c !== '' && (!Number.isFinite(Number(form.fiber_c)) || Number(form.fiber_c) < 0))
+    );
     if (manualInvalid) return toast.error('Enter valid non-negative nutrition values.');
 
     const calculated = usingIngredients ? ingredientTotals : {
@@ -88,7 +89,7 @@ export default function Nutrition() {
       protein: Number(form.protein_c),
       carbs: Number(form.carbs_c),
       fat: Number(form.fats_c),
-      fiber: Number(form.fiber_c),
+      fiber: form.fiber_c === '' ? null : Number(form.fiber_c),
     };
     const autoName = ingredients.map((item) => item.name).join(' + ');
     const mealName = form.Name.trim() || (usingIngredients ? autoName : '');
@@ -181,13 +182,13 @@ export default function Nutrition() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  ['calories_c', 'Calories (kcal)'],
-                  ['protein_c', 'Protein (g)'],
-                  ['carbs_c', 'Carbs (g)'],
-                  ['fats_c', 'Fat (g)'],
-                  ['fiber_c', 'Fibre (g)'],
-                ].map(([key, label]) => (
-                  <Field key={key} label={label}><Input required min="0" step="0.1" type="number" value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} /></Field>
+                  ['calories_c', 'Calories (kcal)', true],
+                  ['protein_c', 'Protein (g)', true],
+                  ['carbs_c', 'Carbs (g)', true],
+                  ['fats_c', 'Fat (g)', true],
+                  ['fiber_c', 'Fibre (g)', false],
+                ].map(([key, label, required]) => (
+                  <Field key={key} label={label}><Input required={required} min="0" step="0.1" type="number" value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} /></Field>
                 ))}
               </div>
               <p className="text-xs text-muted-foreground">Preset values vary by portion, oil and recipe. Adjust them to match what you actually ate.</p>
