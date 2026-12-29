@@ -195,7 +195,8 @@ export default function Recipes() {
 
   async function createNutritionEntry({ totals, ingredients, name }) {
     if (!selectedRecipe) return toast.error('Choose a recipe first.');
-    if (ingredientError) return toast.error(ingredientError);
+    const snapshotError = validateMealIngredients(ingredients);
+    if (snapshotError) return toast.error(snapshotError);
     if (!validServingCount) return toast.error('Choose between 1 and 20 servings to prepare.');
     if (!MEAL_TYPES.includes(mealType)) return toast.error('Choose a valid meal type.');
     if (!logDate) return toast.error('Choose the date for this meal.');
@@ -239,7 +240,7 @@ export default function Recipes() {
     const portionIngredients = batchIngredients.map((item) => ({
       ...item,
       id: `${item.id}-portion`,
-      grams: Math.round(item.grams * fraction * 10) / 10,
+      grams: item.grams * fraction,
     }));
     return createNutritionEntry({
       totals: cookedYieldResult.portionTotals,
